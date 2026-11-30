@@ -132,7 +132,7 @@ internal fun RecordRow(r: app.intervals.core.GymRecord, onClick: () -> Unit) {
             when (r.metric) {
                 GymMetric.MAX_TIME -> formatTime(r.value.toInt())
                 GymMetric.MAX_REPS, GymMetric.TOTAL_REPS -> "${r.value.toInt()}"
-                else -> formatKg(Math.round(r.value * 10) / 10.0) + " kg"
+                else -> formatKg(Math.round(r.value * 10) / 10.0) + " kg" + (r.reps?.let { " × $it" } ?: "")
             },
             color = p.text, style = NumberStyle, fontSize = 16.sp,
         )

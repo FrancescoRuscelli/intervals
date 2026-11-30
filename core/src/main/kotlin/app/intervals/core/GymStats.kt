@@ -96,6 +96,38 @@ fun metricSeries(metric: GymMetric, sets: List<GymSet>, side: Side? = null): Lis
 }
 
 /**
+ * What makes [set] better than another for records: its [metric], and at the same weight the reps (40 × 5 beats 40 × 4;
+ * fewer kilos never beat more). Null when the set has nothing for it.
+ */
+private fun Exercise.recordRank(metric: GymMetric, set: GymSet): Pair<Double, Int>? {
+    val value = metricOf(metric, listOf(set)) ?: return null
+    val reps = metric == GymMetric.MAX_WEIGHT && GymField.REPS in forVariant(set.variantOf(this)).fields
+    return value to if (reps) set.reps ?: 0 else 0
+}
+
+private val RANK = compareBy<Pair<Double, Int>>({ it.first }, { it.second })
+
+/** The best set of a day ([rank], see [Exercise.recordRank]); a [record] when it beats every earlier day. */
+internal data class DayBest(val set: GymSet, val rank: Pair<Double, Int>, val record: Boolean)
+
+/** The best set of each training day, oldest first (the first one done, on a tie); warm-ups never count. */
+internal fun Exercise.bestPerDay(metric: GymMetric, sets: List<GymSet>): List<DayBest> {
+    var best: Pair<Double, Int>? = null
+    return sets.filterNot { it.isWarmup }.groupBy { it.day }.toSortedMap().mapNotNull { (_, s) ->
+        val (set, rank) = s.sortedBy { it.order }.mapNotNull { x -> recordRank(metric, x)?.let { x to it } }
+            .maxWithOrNull { a, b -> RANK.compare(a.second, b.second) } ?: return@mapNotNull null
+        val before = best
+        val better = before == null || RANK.compare(rank, before) > 0
+        if (better) best = rank
+        DayBest(set, rank, better && before != null)
+    }
+}
+
+/** The first later day in [days] (from [bestPerDay]) whose best beats [set]; null when none did. */
+internal fun Exercise.beatenOn(metric: GymMetric, set: GymSet, days: List<DayBest>): String? =
+    recordRank(metric, set)?.let { mine -> days.firstOrNull { it.set.day > set.day && RANK.compare(it.rank, mine) > 0 }?.set?.day }
+
+/**
  * The first set matching a record on [day], once per side for a per-side exercise and once per [recordKey]
  * (variant and specifications). Warm-up sets never count.
  */
@@ -109,8 +141,7 @@ fun recordSets(exercise: Exercise, day: String, history: List<GymSet>): List<Gym
         // each variant by what it records (a hold by its weight or time, pull-ups by weight)
         val metric = exercise.mainMetric(mine.first().variantOf(exercise)) ?: return@flatMap emptyList()
         sides.mapNotNull { side ->
-            val point = metricSeries(metric, byKey.getValue(key).onSide(side)).firstOrNull { it.day == day && it.record } ?: return@mapNotNull null
-            mine.onSide(side).firstOrNull { metricOf(metric, listOf(it)) == point.value }
+            exercise.bestPerDay(metric, byKey.getValue(key).onSide(side)).firstOrNull { it.set.day == day && it.record }?.set
         }
     }.sortedBy { it.order }
 }
@@ -156,7 +187,8 @@ fun gymDaysPerWeek(days: Collection<String>, weeks: Int, today: java.time.LocalD
     return (weeks - 1 downTo 0).map { k -> last.minusWeeks(k.toLong()).let { it to (byWeek[it] ?: 0) } }
 }
 
-data class GymRecord(val exercise: Exercise, val metric: GymMetric, val day: String, val value: Double)
+/** [reps] with a weight record of an exercise that has them: "40 kg × 5". */
+data class GymRecord(val exercise: Exercise, val metric: GymMetric, val day: String, val value: Double, val reps: Int? = null)
 
 /** Records set on or after [since] (one per exercise, its main graph), newest first. */
 fun recentRecords(exercises: List<Exercise>, sets: List<GymSet>, since: String): List<GymRecord> {
@@ -166,11 +198,11 @@ fun recentRecords(exercises: List<Exercise>, sets: List<GymSet>, since: String):
         val sides = sidesOf(ex, s)
         s.groupBy { it.recordKey(ex) }.values.flatMap { same ->
             val metric = ex.mainMetric(same.first().variantOf(ex)) ?: return@flatMap emptyList()
-            sides.flatMap { side -> metricSeries(metric, same.onSide(side)).map { metric to it } }
+            sides.flatMap { side -> ex.bestPerDay(metric, same.onSide(side)).map { metric to it } }
         }
-            .filter { it.second.record && it.second.day >= since }
-            .maxByOrNull { it.second.day }
-            ?.let { (metric, pt) -> GymRecord(ex, metric, pt.day, pt.value) }
+            .filter { it.second.record && it.second.set.day >= since }
+            .maxByOrNull { it.second.set.day }
+            ?.let { (metric, b) -> GymRecord(ex, metric, b.set.day, b.rank.first, b.rank.second.takeIf { it > 0 }) }
     }.sortedByDescending { it.day }
 }
 
@@ -199,3 +231,17 @@ fun exerciseTraining(sets: List<GymSet>): List<ExerciseTraining> =
             timeSec = seconds.takeIf { it.isNotEmpty() }?.sumOf { it.toLong() },
         )
     }
+
+/**
+ * Round numbers for a graph's axis, lowest first, from at or below [lo] to at or above [hi]: steps of 1, 2 or 5 (× 10, × 100…)
+ * not under [minStep], or of round seconds and minutes for a [time]; at most six.
+ */
+fun axisTicks(lo: Double, hi: Double, minStep: Double = 0.1, time: Boolean = false): List<Double> {
+    val steps = if (time) sequenceOf(1.0, 2.0, 5.0, 10.0, 15.0, 30.0) + generateSequence(60.0) { if (it == 60.0) 120.0 else if (it == 120.0) 300.0 else it * 2 }
+    else generateSequence(0.1) { it * 10 }.flatMap { sequenceOf(it, it * 2, it * 5) }.filter { it > minStep * 0.999 }
+    val step = steps.first { (hi - lo) / it <= 4 }
+    // the small shift keeps 0.3 / 0.1 = 2.9999… on its own line
+    val first = Math.floor(lo / step + 1e-6).toLong()
+    val last = maxOf(first + 1, Math.ceil(hi / step - 1e-6).toLong())
+    return (first..last).map { Math.round(it * step * 100) / 100.0 }
+}

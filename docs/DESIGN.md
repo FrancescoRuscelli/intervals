@@ -97,6 +97,10 @@ new **Progress** screen per workout: a graph per logged field (left vs right) an
 5. **Import**: file card, summary, list with new total and old total struck through, "Import N workouts".
 6. **Journal**: month calendar (Monday first), dots per session, month totals, sessions of the selected day
    (time, length, completed / stopped in round x, **note**). Sessions are logged automatically, with their logged field values (load, edge…). No manual sessions, no RPE.
+   **Search** (2026-11-30, mockup `intervals-journal-search-tags.html`, option D; ready-made chips A–C discarded): the lens opens one field that looks in
+   exercises, tags (gym and Intervals), workouts, set notes (quick tags are in them), session and day notes, "stopped". Several words = all on the same
+   set or session; the day's note counts for the whole day. Typing marks the days; the keyboard's Search opens the latest one; "N days found · M this month"
+   with ‹ › replaces the totals. Logic: `journalItems` / `findDays` in core.
 7. **Stats**: Week / Month / Year; time, sessions, completed; minutes per week chart; most done workouts.
 8. **Settings**: theme (System / Light / Dark), accent color (purple default), voice names + language, beeps, volume,
    lower music during cues, disc spin (circular slider, 5 stops), keep screen on, lock controls; import, **backup to file**, **restore**.
@@ -152,8 +156,11 @@ Replaces FitNotes. Same look as the rest of the app, as simple as possible.
 - Per exercise: **Log · History · Graph · Records** (History = every workout, newest first, tap to edit) (graphs and records as in FitNotes, only those that fit the exercise):
   - Graphs per workout (no estimates: removed 2026-11-19, not wanted): max weight, volume, total reps, max reps,
     weight for N reps, max time / distance; plus ours: left vs right on one graph, real rest vs target.
-    Periods 3 M / 6 M / 1 Y / All, trend line, tap a point to open that workout; chosen graph remembered per exercise.
-  - Records: real heaviest weight per rep count (beaten ones faded). PRs = heaviest weight (least assist), real sets only.
+    Periods 3 M / 6 M / 1 Y / All, trend line; chosen graph remembered per exercise. **The number is written** (2026-11-30, mockup
+    `intervals-graph-value.html`, A): the picked day's value big above the graph (L and R each), ▲ / ▼ vs the time before, best on the right; the last day
+    is picked at first, tap or drag for another (purple line); round numbers on the axis; the day's box adds the sum "= 37 reps" (warm-ups left out).
+  - Records: real heaviest weight per rep count (beaten ones faded). PRs = heaviest weight (least assist), **or more reps at the heaviest weight** (2026-11-30: 40 × 5 beats 40 × 4;
+    more reps with fewer kilos is not a PR), real sets only. The yellow points of the Max weight graph are the weight alone.
 - **Import from FitNotes**: from the `.fitnotes` backup (SQLite; the CSV export has no comments).
   - Merge "(Left)"/"(Right)" pairs into one per-side exercise (11 pairs; one-side-only ones become per-side too).
   - Comments become data: "L"/"R" → side, band emojis (🟢🟣🔴⚫🟡, "nero", "green+purple"…) → bands,
@@ -326,7 +333,7 @@ Safety copies made while changing the phone's gym data by hand (groups, Deep →
   - [x] Edit exercise (pencil on the log screen): name (history kept), notes, fields, weight step chips, rest target chips,
         left/right apart, assisted; "In your log: N sets since …"; merge another exercise into it (similar names first, confirm);
         delete with its sets (confirm). Tested in the database tests.
-  - [x] Journal filter chips All / Gym (purple) / Intervals (pink): dots, cards and totals follow
+  - (removed 2026-11-22 with the Journal as home) Journal filter chips All / Gym (purple) / Intervals (pink)
   - [x] Stats: Intervals · Gym · Both tabs; Gym = gym days / sets / exercises in the period, gym days per week (12 weeks, this week purple),
         recent records (30 days, each exercise's main graph), most trained (Sets · Days · Reps, with total time for holds)
   - [x] Groups (database v3, table `gym_groups`, in backups): Add exercise starts with "Start a group" (▶, exercises listed, pencil = edit)
@@ -334,12 +341,12 @@ Safety copies made while changing the phone's gym data by hand (groups, Deep →
         (sets and/or a note, "plan: 4 sets · 3 × 8 @ 40 kg").
         The FitNotes import creates suggested groups (exercises done together on ≥ 3 days, named after the main one, "Deadlift day").
         Shortcut: the started group is kept in memory (after an app restart, the sets are still in the day log).
-  - [x] Journal like G12 + the chosen day strip: filter chips under the title; calendar gym days show a **day strip** (split by
+  - [x] Journal like G12 + the chosen day strip (its filter chips were removed 2026-11-22); calendar gym days show a **day strip** (split by
         exercise, sized by sets, colored by group; grey = no group), interval sessions keep their dots; soft selected day;
         gym card "Gym · Legs · Shoulders" with records ("1 PR"), a labeled strip ("DS 13 · BBS 3 · Dea 4") and the sets.
         Groups have a color (soft palette, auto by position, changeable in the group editor).
   - [x] G10 group run: elapsed time, exercise and set tiles, PRs, next exercise, and add an exercise for the day.
-        The exercise log and group share the rest clock. It buzzes at the last exercise's target and the group shows the next set.
+        The exercise log and group share the rest clock. It buzzes at the last exercise's target. The rest (clock and notification) no longer says what is next (removed 2026-11-30: in the gym it is only a guess).
         The group, clock, and exercise history use light-mode colors.
   - [x] G11 finish recap shows the start and end times, elapsed time, sets, PRs, and each exercise's previous logged day.
         Save to journal opens the date in the Journal. The optional gym day note is shared by groups on that date and included in backups (database v4).

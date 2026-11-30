@@ -1,0 +1,139 @@
+<title>Graph Values</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE work: mockups to choose from
+   IDEA the exercise Graph tab, live, with the number written
+   PICTURE three phones per option
+   COLOUR the app palette (Theme.kt)
+   TYPE Space Grotesk + Inter, as the other mockups
+   LAYOUT options stacked; phones in a row that scrolls sideways on a phone */
+:root { color-scheme: light dark; --bg: light-dark(#f4f2fa, #0c0b10); --ink: light-dark(#18151f, #f1eff6); --mut: light-dark(#5b5668, #a7a1b5); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow-x: clip; padding-block: 28px 56px; padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1120px; margin: 0 auto; }
+h1, h2 { font-family: "Space Grotesk", Inter, sans-serif; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 42px); }
+h2 { font-size: 26px; }
+p { margin: 6px 0 0; max-width: 70ch; color: var(--mut); }
+p b { color: var(--ink); }
+section { margin-top: 36px; }
+.row { display: flex; gap: 16px; overflow-x: auto; padding: 16px 2px 14px; }
+figure { margin: 0; flex: none; }
+figcaption { font-size: 14px; color: var(--mut); margin-bottom: 8px; }
+.ph { --pbg: #000; --sf: #1a1c21; --pl: #23262c; --tx: #f2f3f5; --pm: #9aa0aa; --so: #c9cdd3; --pa: #7c3aed; --at: #c4b1ff; --ti: #2a2340; --rec: #ffc107; --up: #4ade80; --dn: #ff8ab3; --L: #e91e63; --R: #00bfa5;
+  width: 340px; height: 600px; background: var(--pbg); color: var(--tx); border: 8px solid #26242d; border-radius: 34px; overflow: hidden; padding: 12px 14px; font-size: 13px; line-height: 1.35; }
+.ph.light { --pbg: #f6f5fa; --sf: #fff; --pl: #e2e0ea; --tx: #17151f; --pm: #5e5a6b; --so: #3a3646; --pa: #6d28d9; --at: #5b21b6; --ti: #ede7fb; --rec: #745100; --up: #0f7a3c; --dn: #a61b50; --R: #00897b; }
+.ph button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ph button:focus-visible { outline: 2px solid var(--pa); outline-offset: 1px; }
+.tt { font-size: 20px; font-weight: 700; padding: 4px 2px 8px; }
+.tabs { display: flex; border-bottom: 1px solid var(--pl); margin-bottom: 10px; }
+.tabs span { flex: 1; text-align: center; padding: 6px 0; color: var(--pm); font-weight: 600; }
+.tabs .on { color: var(--at); border-bottom: 2px solid var(--pa); }
+.chips { display: flex; gap: 6px; margin-bottom: 10px; }
+.ph .chip { background: var(--sf); border: 1px solid var(--pl); border-radius: 17px; padding: 7px 11px; color: var(--so); font-weight: 600; white-space: nowrap; }
+.ph .chip.on { background: var(--ti); border-color: var(--pa); color: var(--at); }
+.card { background: var(--sf); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+.hd { display: flex; justify-content: space-between; gap: 8px; min-height: 64px; }
+.big { font: 700 30px/1.1 "Space Grotesk", Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; }
+.big small { font: 600 13px Inter, sans-serif; letter-spacing: 0; color: var(--pm); }
+.sm { color: var(--pm); font-size: 12px; }
+.r { text-align: right; }
+svg { display: block; width: 100%; height: 190px; cursor: pointer; touch-action: pan-y; }
+svg text { font: 600 11px Inter, sans-serif; }
+.day { border: 1px solid var(--pa); border-radius: 14px; padding: 10px 12px; }
+.day b { display: block; color: var(--at); font-size: 12px; font-weight: 500; }
+.sum { font-weight: 700; }
+</style>
+<main>
+<h1>Il numero nel grafico</h1>
+<p>I telefoni funzionano: tocca o trascina sul grafico, cambia grafico e periodo. Dati di esempio. In tutte e due l'asse ha numeri tondi, e all'apertura è già scelto l'ultimo giorno.</p>
+<div id="out"></div>
+<section><p><b>Consiglio A.</b> Il numero è sempre scritto grande nello stesso posto, anche con molti giorni e con L / R. B si legge bene solo con pochi punti.</p></section>
+</main>
+<script>
+{
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const mk = (n, base) => Array.from({ length: n }, (_, i) => {
+  const d = new Date(2026, 10, 28 - (n - 1 - i) * 6);
+  const sets = Array.from({ length: 4 + Math.floor(rnd() * 2) }, (_, k) => Math.max(3, Math.round(base + i * .1 + rnd() * 3 - k * .6)));
+  return { d, sets, kg: 60 + Math.round((i * .7 + rnd() * 6) / 2.5) * 2.5 };
+});
+const ONE = mk(29, 6), LL = mk(29, 5), RR = mk(29, 6);
+const day = (d, o) => d.toLocaleDateString('en-GB', o);
+const total = x => x.sets.reduce((a, b) => a + b, 0);
+const VAL = { 'Total reps': total, 'Max reps': x => Math.max(...x.sets), 'Max weight': x => x.kg };
+const unit = m => m === 'Max weight' ? 'kg' : 'reps';
+const phone = (host, opt, side, light, range0) => {
+  const st = { m: 'Total reps', n: range0, i: range0 - 1 };
+  const W = 290, H = 190, T = 24, B = 22, X0 = 34, X1 = W - 14;
+  const draw = () => {
+    const src = (side ? [LL, RR] : [ONE]).map(a => a.slice(-st.n)), f = VAL[st.m];
+    const val = src.map(a => a.map(f)), flat = val.flat();
+    const step = [1, 2, 5, 10, 20, 50].find(s => (Math.max(...flat) - Math.min(...flat)) / s <= 4) || 100;
+    const lo = Math.floor(Math.min(...flat) / step) * step, hi = Math.max(lo + step, Math.ceil(Math.max(...flat) / step) * step);
+    const x = i => X0 + (X1 - X0) * i / (st.n - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const cols = side ? ['var(--L)', 'var(--R)'] : ['var(--L)'];
+    const best = val.map(a => Math.max(...a));
+    let g = '';
+    for (let v = lo; v <= hi; v += step) g += `<line x1="${X0}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--pl)"/><text x="${X0 - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--pm)">${v}</text>`;
+    g += `<line x1="${x(st.i)}" x2="${x(st.i)}" y1="${T - 6}" y2="${H - B}" stroke="var(--pa)" stroke-width="1.5"/>`;
+    const lab = (i, v, c, dy) => `<text x="${Math.min(W - 10, Math.max(X0 + 8, x(i)))}" y="${y(v) + dy}" text-anchor="middle" fill="${c}" stroke="var(--sf)" stroke-width="4" paint-order="stroke">${v}</text>`;
+    let labels = '';
+    val.forEach((a, k) => {
+      g += `<polyline points="${a.map((v, i) => x(i) + ',' + y(v)).join(' ')}" fill="none" stroke="${cols[k]}" stroke-width="2" stroke-linejoin="round"/>`;
+      let top = -1;
+      a.forEach((v, i) => {
+        const rec = i > 0 && v > top; top = Math.max(top, v);
+        g += `<circle cx="${x(i)}" cy="${y(v)}" r="${i === st.i ? 6 : rec ? 4.5 : 3}" fill="${rec ? 'var(--rec)' : cols[k]}" stroke="var(--sf)" stroke-width="2"/>`;
+        const other = side ? val[1 - k][i] : null, dy = side && (v < other || v === other && k === 0) ? 17 : -10;
+        if (opt === 'B' && (st.n <= 10 || i === st.i || v === best[k] && i === a.indexOf(best[k]) && Math.abs(i - st.i) > 2)) labels += lab(i, v, i === st.i ? 'var(--tx)' : 'var(--so)', dy);
+      });
+    });
+    g += labels;
+    g += `<text x="${X0}" y="${H - 4}" fill="var(--pm)">${day(src[0][0].d, { day: 'numeric', month: 'short' })}</text><text x="${W}" y="${H - 4}" text-anchor="end" fill="var(--pm)">${day(src[0][st.n - 1].d, { day: 'numeric', month: 'short' })}</text>`;
+    const now = val.map(a => a[st.i]), bef = val.map(a => a[st.i - 1]);
+    const diff = k => { if (st.i === 0) return ''; const d = now[k] - bef[k]; return d === 0 ? 'same as before' : `<span style="color:var(--${d > 0 ? 'up' : 'dn'})">${d > 0 ? '▲ +' : '▼ −'}${Math.abs(d)}</span> vs before`; };
+    const D = src[0][st.i].d;
+    const when = day(D, { weekday: 'short', day: 'numeric', month: 'short' });
+    const bestT = side ? `L ${best[0]} · R ${best[1]}` : best[0];
+    const head = opt === 'A'
+      ? `<div class="hd"><div><div class="sm">${when}</div><div class="big">${side ? `<span style="color:var(--L)">L</span> ${now[0]} <span style="color:var(--R)">R</span> ${now[1]}` : now[0]} <small>${unit(st.m)}</small></div><div class="sm">${side ? '' : diff(0)}</div></div><div class="r sm">best<br><b>${bestT}</b></div></div>`
+      : `<div class="hd" style="min-height:26px"><b>${st.m}</b><span class="sm">best <b>${bestT}</b> ${unit(st.m)}</span></div>`;
+    const line = src.map((a, k) => `${side ? ['L ', 'R '][k] : ''}${a[st.i].sets.join(' · ')} <span class="sum">= ${total(a[st.i])} reps</span>`).join('<br>');
+    host.innerHTML = `<div class="tt">${side ? 'One Arm Row' : 'Pull Up'}</div><div class="tabs"><span>Log</span><span>History</span><span class="on">Graph</span><span>Records</span></div><div class="chips">${Object.keys(VAL).map(m => `<button class="chip${m === st.m ? ' on' : ''}" data-m="${m}">${m}</button>`).join('')}</div><div class="card">${head}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${st.m}: ${now.join(', ')} ${unit(st.m)} on ${when}">${g}</svg></div><div class="chips">${[[8, '2 M'], [15, '3 M'], [29, '6 M']].map(([n, t]) => `<button class="chip${n === st.n ? ' on' : ''}" data-n="${n}">${t}</button>`).join('')}</div><div class="day"><b>${day(D, { weekday: 'long', day: 'numeric', month: 'long' })}</b>${line}</div>`;
+  };
+  const at = e => {
+    const s = e.target.closest('svg');
+    if (!s) return;
+    const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(st.n - 1, Math.round((px - X0) / (X1 - X0) * (st.n - 1))));
+    if (i !== st.i) { st.i = i; draw(); }
+  };
+  host.addEventListener('pointerdown', at);
+  host.addEventListener('pointermove', e => { if (e.buttons) at(e); });
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.m) st.m = b.dataset.m; else { st.n = +b.dataset.n; st.i = st.n - 1; }
+    draw();
+  });
+  if (light) host.classList.add('light');
+  draw();
+};
+const OPTS = [
+  ['A', 'Il valore scritto sopra', 'In alto: giorno, numero grande e differenza dalla volta prima; a destra il migliore. Una riga viola segna il giorno scelto; trascini e il numero cambia.', [['Appena aperto', false, false, 29], ['Con lato L / R', true, false, 15], ['Tema chiaro', false, true, 15]]],
+  ['B', 'I numeri sui punti', 'Con 10 giorni o meno ogni punto ha il suo numero. Con di più, solo il giorno scelto e il migliore.', [['Pochi giorni', false, false, 8], ['Molti giorni', false, false, 29], ['L / R, tema chiaro', true, true, 8]]]
+];
+const out = document.getElementById('out');
+OPTS.forEach(([k, name, text, ph]) => {
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2>${k}. ${name}</h2><p>${text}</p><div class="row">${ph.map(x => `<figure><figcaption>${x[0]}</figcaption><div class="ph"></div></figure>`).join('')}</div>`;
+  out.append(sec);
+  sec.querySelectorAll('.ph').forEach((h, i) => phone(h, k, ph[i][1], ph[i][2], ph[i][3]));
+});
+}
+</script>

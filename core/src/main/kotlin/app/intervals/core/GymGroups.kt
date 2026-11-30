@@ -89,12 +89,10 @@ fun recordMarksOn(day: String, all: List<GymSet>, exercises: List<Exercise>): Ma
         val history = byEx[ex.id] ?: return@flatMap emptyList()
         recordSets(ex, day, history.filter { it.day <= day }).map { s ->
             val metric = ex.mainMetric(s.variantOf(ex))
-            val v = metric?.let { metricOf(it, listOf(s)) }
-            val beatenOn = v?.let { value ->
+            val beatenOn = metric?.let { m ->
                 // the same variant and specs, on the same side (or also without one)
-                val same = history.filter { it.recordKey(ex) == s.recordKey(ex) && !it.isWarmup }.filter { !ex.perSide || it.side == s.side }
-                metricSeries(metric, same)
-                    .firstOrNull { it.day > day && (if (metric.lowerIsBetter) it.value < value else it.value > value) }?.day
+                val same = history.filter { it.recordKey(ex) == s.recordKey(ex) }.filter { !ex.perSide || it.side == s.side }
+                ex.beatenOn(m, s, ex.bestPerDay(m, same))
             }
             s.id to beatenOn
         }

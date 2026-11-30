@@ -112,4 +112,36 @@ class GymStatsTest {
         assertEquals(listOf(12L, 65L, null), totals.map { it.work })
         assertEquals(listOf(false, true, false), totals.map { it.timed })
     }
+
+    @Test
+    fun axisHasRoundNumbers() {
+        assertEquals(listOf(25.0, 30.0, 35.0, 40.0, 45.0, 50.0), axisTicks(26.0, 46.0, 1.0))
+        assertEquals(listOf(7.0, 8.0), axisTicks(7.0, 7.0, 1.0)) // all the same
+        assertEquals(listOf(0.3, 0.4, 0.5), axisTicks(0.3, 0.5))
+        assertEquals(listOf(-25.0, -20.0, -15.0, -10.0), axisTicks(-22.5, -10.0, 0.5))
+        assertEquals(listOf(90.0, 120.0, 150.0), axisTicks(95.0, 150.0, time = true).filter { it % 30 == 0.0 })
+        assertEquals(listOf(5000.0, 10000.0, 15000.0), axisTicks(5200.0, 14000.0).filter { it % 5000 == 0.0 })
+        for (hi in 1..400) assert(axisTicks(0.0, hi * 7.3).size <= 6) { "$hi" }
+    }
+
+    @Test
+    fun moreRepsAtTheHeaviestWeightIsARecord() {
+        val ohp = Exercise(9, "Overhead Press", listOf(GymField.WEIGHT, GymField.REPS))
+        fun x(id: Long, day: String, kg: Double, reps: Int, order: Int = 0, note: String = "") =
+            GymSet(id = id, exerciseId = 9, day = day, order = order, weightKg = kg, reps = reps, note = note)
+        val all = listOf(
+            x(1, "2026-09-01", 35.0, 5), x(2, "2026-09-10", 40.0, 4),
+            x(3, "2026-09-26", 30.0, 12), // many reps, fewer kilos
+            x(4, "2026-11-13", 40.0, 4), // a tie
+            x(5, "2026-11-20", 40.0, 8, note = "Warm-up"),
+            x(6, "2026-11-28", 40.0, 3), x(7, "2026-11-28", 40.0, 5, order = 1), x(8, "2026-11-28", 40.0, 5, order = 2),
+        )
+        val days = all.map { it.day }.distinct()
+        assertEquals(listOf(2L, 7L), days.flatMap { recordSets(ohp, it, all) }.map { it.id })
+        assertEquals(mapOf(2L to "2026-11-28"), recordMarksOn("2026-09-10", all, listOf(ohp)))
+        assertEquals(mapOf(7L to null), recordMarksOn("2026-11-28", all, listOf(ohp)))
+        assertEquals(listOf(GymRecord(ohp, GymMetric.MAX_WEIGHT, "2026-11-28", 40.0, 5)), recentRecords(listOf(ohp), all, "2026-11-01"))
+        // more kilos beat it, even for one rep
+        assertEquals("2026-12-05", recordMarksOn("2026-11-28", all + x(9, "2026-12-05", 42.5, 1), listOf(ohp))[7L])
+    }
 }
