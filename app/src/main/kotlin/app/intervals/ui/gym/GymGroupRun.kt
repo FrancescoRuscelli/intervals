@@ -116,8 +116,7 @@ internal fun GymGroupRun(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val rest = vm.gymRest
             if (rest != null && rest.visible && rest.day == day && day == LocalDate.now().toString() && rest.startedAt >= run.startedAt) {
-                val nextLabel = next?.let { "${it.name} set ${setsByExercise[it.id].orEmpty().size + 1}" }
-                RestClock(rest, vm::dismissGymRest, nextLabel)
+                RestClock(rest, vm::dismissGymRest)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 next?.let {
@@ -144,7 +143,7 @@ private fun RunElapsed(startedAt: Long) {
 }
 
 @Composable
-internal fun RestClock(rest: GymRest, onDismiss: () -> Unit, next: String? = null) {
+internal fun RestClock(rest: GymRest, onDismiss: () -> Unit) {
     val p = LocalPalette.current
     val elapsed = elapsedSeconds(rest.startedAt)
     val ready = rest.targetSec in 1..elapsed
@@ -156,8 +155,7 @@ internal fun RestClock(rest: GymRest, onDismiss: () -> Unit, next: String? = nul
         ) {
             Icon(AppIcons.Intervals, null, tint = fg, modifier = Modifier.padding(end = 4.dp).size(22.dp))
             Column(Modifier.weight(1f)) {
-                val status = if (ready) "Ready" else "Resting"
-                Text(if (next == null) status else "$status · next: $next", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(if (ready) "Ready" else "Resting", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 if (rest.targetSec > 0) {
                     val target = formatTime(rest.targetSec)
                     Text(if (ready) "$target target passed" else "Target $target", color = fg, fontSize = 12.sp)

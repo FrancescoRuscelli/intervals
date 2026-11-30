@@ -43,29 +43,29 @@ object RestAlarm {
 
     /**
      * The rest running now, kept on the phone so it outlives the app (a rest across an app restart is still timed and saved).
-     * [startedAt] is elapsedRealtime; [next] is the next set, e.g. "set 4 · L 16 × 3".
+     * [startedAt] is elapsedRealtime.
      */
-    data class Saved(val title: String, val startedAt: Long, val targetSec: Int, val next: String, val exerciseId: Long, val day: String)
+    data class Saved(val title: String, val startedAt: Long, val targetSec: Int, val exerciseId: Long, val day: String)
 
     fun saved(context: Context): Saved? {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val start = sp.getLong("start", -1)
         // after a reboot elapsedRealtime starts again from 0: an older rest is gone
         if (start < 0 || start > SystemClock.elapsedRealtime()) return null
-        return Saved(sp.getString("title", "").orEmpty(), start, sp.getInt("target", 0), sp.getString("next", "").orEmpty(),
+        return Saved(sp.getString("title", "").orEmpty(), start, sp.getInt("target", 0),
             sp.getLong("exercise", 0), sp.getString("day", "").orEmpty())
     }
 
     private fun save(context: Context, r: Saved?) {
         val e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (r == null) e.clear() else e.putString("title", r.title).putLong("start", r.startedAt).putInt("target", r.targetSec)
-            .putString("next", r.next).putLong("exercise", r.exerciseId).putString("day", r.day)
+            .putLong("exercise", r.exerciseId).putString("day", r.day)
         e.apply()
     }
 
     /** A rest started at [startedAt] (elapsedRealtime): shows it and arms the buzz at [targetSec] (none when 0). */
-    fun start(context: Context, title: String, startedAt: Long, targetSec: Int, next: String = "", exerciseId: Long = 0, day: String = "") {
-        val r = Saved(title, startedAt, targetSec, next, exerciseId, day)
+    fun start(context: Context, title: String, startedAt: Long, targetSec: Int, exerciseId: Long = 0, day: String = "") {
+        val r = Saved(title, startedAt, targetSec, exerciseId, day)
         save(context, r)
         val wallStart = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - startedAt)
         val ready = targetSec > 0 && SystemClock.elapsedRealtime() >= startedAt + targetSec * 1000L
@@ -102,7 +102,7 @@ object RestAlarm {
     internal fun more(context: Context) {
         val r = saved(context) ?: return
         val target = maxOf(r.targetSec, ((SystemClock.elapsedRealtime() - r.startedAt) / 1000).toInt()) + 30
-        start(context, r.title, r.startedAt, target, r.next, r.exerciseId, r.day)
+        start(context, r.title, r.startedAt, target, r.exerciseId, r.day)
         targets.tryEmit(target)
     }
 
@@ -160,8 +160,7 @@ object RestAlarm {
             context, 3, Intent(context, RestReceiver::class.java).setAction(ACTION_MORE), PendingIntent.FLAG_IMMUTABLE,
         )
         val target = formatTime(r.targetSec)
-        val next = r.next.takeIf { it.isNotEmpty() }?.let { "Next: $it" }
-        val line = listOfNotNull(if (r.targetSec <= 0) "Rest clock" else if (ready) "$target passed" else "Target $target", next).joinToString(" · ")
+        val line = if (r.targetSec <= 0) "Rest clock" else if (ready) "$target passed" else "Target $target"
         val n = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle((if (ready) "Ready" else "Resting") + if (r.title.isEmpty()) "" else " · ${r.title}")

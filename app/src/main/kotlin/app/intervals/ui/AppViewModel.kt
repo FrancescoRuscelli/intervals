@@ -556,7 +556,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (r.day == LocalDate.now().toString() && age < 3 * 3600_000L && gymRest == null) {
                 gymRest = GymRest(r.day, r.startedAt, r.targetSec, true, r.exerciseId)
                 // and its notification again (gone after an update or when its channel changed)
-                RestAlarm.start(getApplication(), r.title, r.startedAt, r.targetSec, r.next, r.exerciseId, r.day)
+                RestAlarm.start(getApplication(), r.title, r.startedAt, r.targetSec, r.exerciseId, r.day)
                 tickRestBar()
             }
         }
@@ -580,16 +580,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ?.let { (now - it.startedAt) / 1000 }?.takeIf { it in 0 until 3 * 3600L }?.toInt()
             repo.addSets(sets.mapIndexed { i, s -> s.copy(restSec = if (i == 0) rest else null) })
             val ex = exercises.value.firstOrNull { it.id == sets.first().exerciseId }
-            if (today) startGymRest(GymRest(day, now, targetSec, visible = run == activeGroups[day], exerciseId = ex?.id ?: 0), ex?.name.orEmpty(),
-                ex?.let { nextSetText(it, day, sets) }.orEmpty())
+            if (today) startGymRest(GymRest(day, now, targetSec, visible = run == activeGroups[day], exerciseId = ex?.id ?: 0), ex?.name.orEmpty())
         }
     }
 
     /** The rest clock in the app, and outside it the notification and the buzz (RestAlarm). */
-    private fun startGymRest(rest: GymRest, exercise: String, next: String = "") {
+    private fun startGymRest(rest: GymRest, exercise: String) {
         gymRest = rest
         val app = getApplication<Application>()
-        if (rest.visible) { RestAlarm.start(app, exercise, rest.startedAt, rest.targetSec, next, rest.exerciseId, rest.day); tickRestBar() } else RestAlarm.cancel(app)
+        if (rest.visible) { RestAlarm.start(app, exercise, rest.startedAt, rest.targetSec, rest.exerciseId, rest.day); tickRestBar() } else RestAlarm.cancel(app)
     }
 
     private fun tickRestBar() {
@@ -600,17 +599,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (!RestAlarm.refresh(ia)) break
             }
         }
-    }
-
-    /** "set 4 · 90 × 5", "L 16 × 3": what the log screen will offer next (for the rest notification). */
-    private suspend fun nextSetText(ex: Exercise, day: String, logged: List<GymSet>): String {
-        val today = repo.exerciseDay(ex.id, day).first()
-        val last = repo.lastSets(ex.id, day)
-        val side = if (ex.perSide && logged.size == 1) when (logged.first().side) { Side.LEFT -> Side.RIGHT; Side.RIGHT -> Side.LEFT; null -> null } else null
-        // as the log shows it: no 0 kg (body weight), the bands by name only here (a notification has no dots)
-        val next = app.intervals.core.startValues(today, last, side)?.let { it.copy(weightKg = it.weightKg?.takeIf { w -> w != 0.0 }) } ?: return ""
-        val plain = ex.copy(specs = emptyList())
-        return if (side != null) "${side.letter} ${next.summary(plain)}" else "set ${today.size + 1} · ${next.summary(plain)}"
     }
 
     fun updateGymSet(set: GymSet) = viewModelScope.launch { repo.updateSet(set) }
