@@ -43,6 +43,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -76,7 +78,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.IntrinsicSize
 import app.intervals.core.Session
 import app.intervals.core.day
+import app.intervals.core.findDays
 import app.intervals.core.formatDuration
+import app.intervals.core.journalItems
+import app.intervals.core.searchWords
 import app.intervals.core.summary
 import app.intervals.core.valuesLine
 import app.intervals.ui.AppIcons
@@ -85,6 +90,10 @@ import app.intervals.ui.LocalPalette
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -153,16 +162,17 @@ private fun JournalCalendar(vm: AppViewModel) {
     var filter by rememberSaveable { mutableStateOf("") }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     val query = filter.trim()
-    val matching: Set<LocalDate>? = remember(query, allSets, allSessions, exercises, allGroups, zone) {
-        if (query.isEmpty()) null else {
-            val ids = exercises.filter { it.name.contains(query, ignoreCase = true) }.map { it.id }.toSet() +
-                allGroups.filter { it.isTag && it.name.contains(query, ignoreCase = true) }.flatMap { it.items }.map { it.exerciseId }
-            buildSet<LocalDate> {
-                allSets.orEmpty().filter { it.exerciseId in ids }.forEach { add(LocalDate.parse(it.day)) }
-                allSessions.orEmpty().filter { it.workoutName.contains(query, ignoreCase = true) }.forEach { add(it.day(zone)) }
-            }
-        }
+    val workouts by vm.workouts.collectAsState()
+    // read once when the search is in use, not at every letter
+    val searching = filterOpen || query.isNotEmpty()
+    val items = remember(searching, allSets, allSessions, exercises, allGroups, workouts, notes, zone) {
+        if (!searching) emptyList() else journalItems(
+            allSets.orEmpty(), allSessions.orEmpty(), exercises, allGroups,
+            workouts.orEmpty().associate { it.id to it.workout.tags }, notes, zone,
+        )
     }
+    val matching: Set<LocalDate>? = remember(query, items) { findDays(query, items) }
+    val words = remember(query) { searchWords(query) }
     val totals = remember(byDay, setsByDay) {
         (byDay.keys + setsByDay.keys).groupBy { YearMonth.from(it) }.mapValues { (_, d) ->
             Triple(d.sumOf { byDay[it].orEmpty().size + if (it in setsByDay) 1 else 0 }, d.size, d.sumOf { setsByDay[it].orEmpty().size })
@@ -197,6 +207,8 @@ private fun JournalCalendar(vm: AppViewModel) {
         vm.journalFocusDay = null
     }
     val pick = { d: LocalDate -> scope.launch { days.scrollToPage(dayPage(d)) }; Unit }
+    // a found day, maybe in another month
+    val jump = { d: LocalDate -> scope.launch { days.scrollToPage(dayPage(d)); pager.scrollToPage(monthPage(d)) }; Unit }
     var editing by remember { mutableStateOf<Session?>(null) }
     var deleting by remember { mutableStateOf<Session?>(null) }
 
@@ -231,14 +243,17 @@ private fun JournalCalendar(vm: AppViewModel) {
                     }
                 }
                 OutlinedTextField(
-                    filter, { filter = it }, placeholder = { Text("Filter calendar by exercise or tag") }, singleLine = true,
+                    filter, { filter = it }, placeholder = { Text("Exercise, tag or note") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); matching?.maxOrNull()?.let(jump) }),
                     trailingIcon = if (filter.isNotEmpty()) ({
-                        IconButton(onClick = { filter = "" }) { Icon(AppIcons.Close, "Clear calendar filter") }
+                        IconButton(onClick = { filter = ""; searchFocus.requestFocus(); keyboard?.show() }) { Icon(AppIcons.Close, "Clear calendar filter") }
                     }) else null,
                     modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                 )
             }
-            MonthTotals(totals[month]) { vm.openStats(month) }
+            if (matching == null) MonthTotals(totals[month]) { vm.openStats(month) }
+            else FoundDays(matching, month, selectedDay) { d -> keyboard?.hide(); jump(d) }
             HorizontalPager(pager, key = { it }, verticalAlignment = Alignment.Top,
                 flingBehavior = PagerDefaults.flingBehavior(pager, pagerSnapDistance = PagerSnapDistance.atMost(1))) { page ->
                 Calendar(firstMonth.plusMonths(page.toLong()), today, selectedDay, byDay, strips, matching.orEmpty(), matching != null, pick)
@@ -254,11 +269,11 @@ private fun JournalCalendar(vm: AppViewModel) {
                 if (ids.isEmpty()) emptyMap() else app.intervals.core.recordMarksOn(d.toString(), allSets.orEmpty().filter { it.exerciseId in ids }, exercises.filter { it.id in ids })
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
-                DayEntry(
+                CompositionLocalProvider(LocalSearchWords provides words) { DayEntry(
                     vm, d, today, sets, byDay[d].orEmpty().sortedBy { it.startedAt }, notes[d.toString()].orEmpty(),
                     exercises, allGroups, records, zone, closeFilter, onNote = { editing = it }, onDelete = { deleting = it },
                     previous = { s -> allSessions.orEmpty().filter { it.workoutName == s.workoutName && it.startedAt < s.startedAt && it.values.isNotEmpty() }.maxByOrNull { it.startedAt } },
-                )
+                ) }
             }
         }
     }
@@ -364,6 +379,59 @@ private fun MonthTotals(t: Triple<Int, Int, Int>?, onStats: () -> Unit) {
     }
 }
 
+/** In place of the month's totals while searching: how many days were found, and ‹ › to the found day before or after the selected one. */
+@Composable
+private fun FoundDays(found: Set<LocalDate>, month: YearMonth, selected: LocalDate, onJump: (LocalDate) -> Unit) {
+    val p = LocalPalette.current
+    val before = found.filter { it < selected }.maxOrNull()
+    val after = found.filter { it > selected }.minOrNull()
+    val here = found.count { YearMonth.from(it) == month }
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(RoundedCornerShape(12.dp)).background(p.surface).padding(start = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = p.text, fontWeight = FontWeight.Bold)) { append("${found.size}") }
+                append(if (found.size == 1) " day found" else " days found")
+                if (found.isNotEmpty()) {
+                    append("  ·  ")
+                    withStyle(SpanStyle(color = p.text, fontWeight = FontWeight.Bold)) { append("$here") }
+                    append(" this month")
+                }
+            },
+            color = p.muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { before?.let(onJump) }, enabled = before != null) {
+            Icon(AppIcons.Back, "Previous found day", tint = if (before != null) p.accentText else p.faint, modifier = Modifier.size(20.dp))
+        }
+        IconButton(onClick = { after?.let(onJump) }, enabled = after != null) {
+            Icon(AppIcons.Back, "Next found day", tint = if (after != null) p.accentText else p.faint,
+                modifier = Modifier.size(20.dp).scale(scaleX = -1f, scaleY = 1f))
+        }
+    }
+}
+
+/** The words of the search in use, marked in the selected day. */
+private val LocalSearchWords = staticCompositionLocalOf { emptyList<String>() }
+
+/** [text] with the searched words marked. */
+@Composable
+private fun marked(text: String): AnnotatedString {
+    val p = LocalPalette.current
+    val words = LocalSearchWords.current
+    return buildAnnotatedString {
+        append(text)
+        words.forEach { w ->
+            var at = text.indexOf(w, ignoreCase = true)
+            while (at >= 0) {
+                addStyle(SpanStyle(color = p.accentText, background = p.tint, fontWeight = FontWeight.Bold), at, at + w.length)
+                at = text.indexOf(w, at + w.length, ignoreCase = true)
+            }
+        }
+    }
+}
+
 /** The month, Monday first. */
 @Composable
 private fun Calendar(
@@ -435,7 +503,7 @@ private fun SessionCard(s: Session, zone: ZoneId, before: Session?, onNote: () -
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.workoutName, color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(marked(s.workoutName), color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("$time · ${formatDuration(s.durationSec)}", color = p.muted, fontSize = 12.sp)
             }
             Text(
@@ -455,7 +523,7 @@ private fun SessionCard(s: Session, zone: ZoneId, before: Session?, onNote: () -
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (s.note.isBlank()) "+ note" else "“${s.note}”",
+                    if (s.note.isBlank()) AnnotatedString("+ note") else marked("“${s.note}”"),
                     color = if (s.note.isBlank()) p.accentText else p.muted, fontSize = 13.sp,
                     fontStyle = if (s.note.isBlank()) FontStyle.Normal else FontStyle.Italic, modifier = Modifier.weight(1f),
                 )
@@ -491,7 +559,7 @@ private fun GymDayCard(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Gym" + if (dayGroups.isEmpty()) "" else " · " + dayGroups.joinToString(" · ") { it.name },
+                Text(marked("Gym" + if (dayGroups.isEmpty()) "" else " · " + dayGroups.joinToString(" · ") { it.name }),
                     color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("${sets.size} set${if (sets.size == 1) "" else "s"}" + if (prs > 0) " · $prs PR" else "", color = p.muted, fontSize = 12.sp)
             }
@@ -510,7 +578,7 @@ private fun GymDayCard(
                 ExerciseOfDay(ex, exSets, records)
             }
             // the day note; a set's note shows when its bar is tapped
-            if (note.isNotBlank()) Text("“$note”", color = p.muted, fontSize = 13.sp, fontStyle = FontStyle.Italic)
+            if (note.isNotBlank()) Text(marked("“$note”"), color = p.muted, fontSize = 13.sp, fontStyle = FontStyle.Italic)
         }
     }
 }
@@ -524,7 +592,7 @@ private fun ExerciseOfDay(ex: Exercise, sets: List<GymSet>, records: Map<Long, S
     val pick = { n: Int -> picked = if (picked == n) null else n }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(ex.name, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(marked(ex.name), color = p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             val n = picked
             val line = if (n != null) setLine(sets, n, ex, records) else {
                 val real = sets.filterNot { it.isWarmup }
