@@ -8,13 +8,19 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import app.intervals.core.formatTime
+import app.intervals.player.EndSound
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * The gym rest outside the app (mockup intervals-rest-timer.html): a notification with the running clock and Stop,
@@ -23,11 +29,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 object RestAlarm {
     /**
      * Normal importance (the old "rest" channel was low: Android put it under Silent, with no icon and nothing on the lock
-     * screen). No sound of its own: the buzz and sound at the target are played in [buzz].
+     * screen). No sound of its own: the buzz and the sound at the target are played in [buzz].
      */
     private const val CHANNEL = "rest_clock"
     private const val OLD_CHANNEL = "rest"
-    private const val ID = 2
+    internal const val ID = 2
     const val ACTION_BUZZ = "app.intervals.REST_BUZZ"
     const val ACTION_STOP = "app.intervals.REST_STOP"
     const val ACTION_MORE = "app.intervals.REST_MORE"
@@ -72,7 +78,8 @@ object RestAlarm {
         notify(context, r, wallStart, ready)
         val am = context.getSystemService(AlarmManager::class.java)
         am.cancel(buzzIntent(context))
-        if (targetSec <= 0 || ready) return
+        if (targetSec <= 0 || ready) return RestService.detach() // nothing left to sound
+        RestService.start(context)
         val at = startedAt + targetSec * 1000L
         val pi = buzzIntent(context)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
@@ -82,20 +89,51 @@ object RestAlarm {
     fun cancel(context: Context) {
         save(context, null)
         context.getSystemService(AlarmManager::class.java).cancel(buzzIntent(context))
+        RestService.stop(context)
         context.getSystemService(NotificationManager::class.java).cancel(ID)
     }
 
-    internal fun buzz(context: Context) {
-        val r = saved(context) ?: return
+    /** The target is reached: buzz, sound, "Ready". [done] once the sound is over (the receiver stays alive until then). */
+    internal fun buzz(context: Context, done: () -> Unit) {
+        val r = saved(context) ?: return done()
         val vibrator = if (Build.VERSION.SDK_INT >= 31) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
         }
-        // three buzzes and the phone's notification sound (silent when the phone is on silent)
-        vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1))
-        runCatching { android.media.RingtoneManager.getRingtone(context, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION))?.play() }
+        // three buzzes, as an alarm: Android drops any other buzz from an app not on screen (ignored_background)
+        val buzz = VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1)
+        if (Build.VERSION.SDK_INT >= 33) {
+            vibrator?.vibrate(buzz, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator?.vibrate(buzz, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+        }
         notify(context, r, System.currentTimeMillis() - (SystemClock.elapsedRealtime() - r.startedAt), ready = true)
+        val app = context.applicationContext as IntervalsApp
+        app.appScope.launch {
+            try {
+                val s = app.repository.settings.first()
+                // always the app's own tone: the sound picked in Settings may be the phone's message sound, and a rest must not sound like one
+                val sound = EndSound(app, s.volume, s.duckMusic, endSound = null)
+                sound.play()
+                delay(EndSound.LENGTH_MS)
+                sound.stop()
+            } finally {
+                // the clock goes on as a plain notification; not if a new rest (or +30 s) began meanwhile
+                if (saved(app) == r) {
+                    RestService.detach()
+                    notify(app, r, System.currentTimeMillis() - (SystemClock.elapsedRealtime() - r.startedAt), ready = true)
+                }
+                done()
+            }
+        }
+    }
+
+    /** The notification of the rest running now, for [RestService]; null when there is none. */
+    internal fun notification(context: Context): Notification? = saved(context)?.let { r ->
+        val elapsed = SystemClock.elapsedRealtime() - r.startedAt
+        build(context, r, System.currentTimeMillis() - elapsed, ready = r.targetSec > 0 && elapsed >= r.targetSec * 1000L)
     }
 
     /** "+30 s": the target moves on and the buzz with it. */
@@ -133,6 +171,11 @@ object RestAlarm {
     }
 
     private fun notify(context: Context, r: Saved, wallStart: Long, ready: Boolean) {
+        val n = build(context, r, wallStart, ready)
+        runCatching { context.getSystemService(NotificationManager::class.java).notify(ID, n) }
+    }
+
+    private fun build(context: Context, r: Saved, wallStart: Long, ready: Boolean): Notification {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
@@ -161,7 +204,7 @@ object RestAlarm {
         )
         val target = formatTime(r.targetSec)
         val line = if (r.targetSec <= 0) "Rest clock" else if (ready) "$target passed" else "Target $target"
-        val n = Notification.Builder(context, CHANNEL)
+        return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle((if (ready) "Ready" else "Resting") + if (r.title.isEmpty()) "" else " · ${r.title}")
             .setContentText(line)
@@ -181,14 +224,13 @@ object RestAlarm {
             .apply { if (Build.VERSION.SDK_INT >= 36) setRequestPromotedOngoing(true) }
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .build()
-        runCatching { nm.notify(ID, n) }
     }
 }
 
 class RestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            RestAlarm.ACTION_BUZZ -> RestAlarm.buzz(context)
+            RestAlarm.ACTION_BUZZ -> { val pending = goAsync(); RestAlarm.buzz(context) { pending.finish() } }
             RestAlarm.ACTION_MORE -> RestAlarm.more(context)
             RestAlarm.ACTION_STOP -> {
                 RestAlarm.cancel(context)

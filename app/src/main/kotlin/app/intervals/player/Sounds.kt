@@ -23,19 +23,12 @@ class Sounds(context: Context, private val volume: Float, private val duck: Bool
         if (ttsReady) tts.language = Locale.forLanguageTag(language)
     }
     private val tones = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, (volume * 100).toInt().coerceIn(1, 100)) }.getOrNull()
-    private val attrs = AudioAttributes.Builder()
-        // like a navigator: media volume, still heard on silent (sonification is muted then, so the voice was never heard)
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
+    private val attrs = cueAttributes
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
     private val release = Runnable { audio.abandonAudioFocusRequest(focus) }
 
-    // the phone sound picked in Settings, or the app's own: Android's fallback ring (AOSP, Apache 2.0), the one Hybrid Interval Timer plays
-    private val phoneSound = (endSound ?: "android.resource://${context.packageName}/${app.intervals.R.raw.end_tone}").let { u ->
-        runCatching { android.media.RingtoneManager.getRingtone(context, android.net.Uri.parse(u))?.apply { audioAttributes = attrs; volume = this@Sounds.volume } }.getOrNull()
-    }
-    private val stopPhoneSound = Runnable { runCatching { phoneSound?.stop() } }
+    private val phoneSound = EndSound(context, volume, duck = false, endSound)
+    private val stopPhoneSound = Runnable { phoneSound.stop() }
 
     init {
         tts.setAudioAttributes(attrs)
@@ -65,11 +58,9 @@ class Sounds(context: Context, private val volume: Float, private val duck: Bool
     /** A segment is over (each hang, rest, round rest): the end sound, unlike the countdown beeps. */
     fun segmentDone() {
         duckFor(1500)
-        phoneSound?.let { r ->
-            runCatching { r.stop(); r.play() }
-            // a long ringtone is cut: only its start marks the end of the set
-            handler.removeCallbacks(stopPhoneSound); handler.postDelayed(stopPhoneSound, 2500)
-        }
+        phoneSound.play()
+        // a long ringtone is cut: only its start marks the end of the set
+        handler.removeCallbacks(stopPhoneSound); handler.postDelayed(stopPhoneSound, EndSound.LENGTH_MS)
     }
 
     fun finished() {
@@ -84,6 +75,44 @@ class Sounds(context: Context, private val volume: Float, private val duck: Bool
         tts.stop()
         tts.shutdown()
         tones?.release()
-        runCatching { phoneSound?.stop() }
+        phoneSound.stop()
+    }
+}
+
+/** Like a navigator: media volume, still heard on silent (sonification is muted then, so the voice was never heard). */
+private val cueAttributes: AudioAttributes get() = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+    .build()
+
+/**
+ * The end sound: the phone sound picked in Settings, or the app's own: Android's fallback ring (AOSP, Apache 2.0), the one
+ * Hybrid Interval Timer plays. Also ends a gym rest. With [duck], lowers other apps' music from [play] to [stop].
+ */
+class EndSound(context: Context, volume: Float, private val duck: Boolean, endSound: String?) {
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val attrs = cueAttributes
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
+    private val ringtone = (endSound ?: "android.resource://${context.packageName}/${app.intervals.R.raw.end_tone}").let { u ->
+        runCatching {
+            android.media.RingtoneManager.getRingtone(context, android.net.Uri.parse(u))?.apply {
+                audioAttributes = attrs
+                if (android.os.Build.VERSION.SDK_INT >= 28) this.volume = volume
+            }
+        }.getOrNull()
+    }
+
+    fun play() {
+        if (duck) audio.requestAudioFocus(focus)
+        runCatching { ringtone?.stop(); ringtone?.play() }
+    }
+
+    fun stop() {
+        runCatching { ringtone?.stop() }
+        if (duck) audio.abandonAudioFocusRequest(focus)
+    }
+
+    companion object {
+        const val LENGTH_MS = 2500L
     }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- only while a workout runs: keep the timer going with the screen off -->
+    <!-- only while a workout or a gym rest runs: the timer and its sound with the screen off -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -30,6 +30,12 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
         <service
             android:name=".player.PlayerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- gym rest: so its sound is heard with the screen off (Android 17) -->
+        <service
+            android:name=".RestService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 

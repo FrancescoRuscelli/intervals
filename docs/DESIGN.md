@@ -346,7 +346,9 @@ Safety copies made while changing the phone's gym data by hand (groups, Deep →
         gym card "Gym · Legs · Shoulders" with records ("1 PR"), a labeled strip ("DS 13 · BBS 3 · Dea 4") and the sets.
         Groups have a color (soft palette, auto by position, changeable in the group editor).
   - [x] G10 group run: elapsed time, exercise and set tiles, PRs, next exercise, and add an exercise for the day.
-        The exercise log and group share the rest clock. It buzzes at the last exercise's target. The rest (clock and notification) no longer says what is next (removed 2026-11-30: in the gym it is only a guess).
+        The exercise log and group share the rest clock. It buzzes at the last exercise's target and plays the app's own end tone (not the one picked in Settings, which may be the phone's message sound; 2026-12-01: as Hybrid does, on the media
+        volume, so also on vibrate and from the speaker; volume and "Lower music" as set). Until the target a foreground service (`RestService`) keeps
+        it audible with the screen off (Android 17 silences apps in the background); the buzz is an alarm vibration, others are dropped in the background. The rest (clock and notification) no longer says what is next (removed 2026-11-30: in the gym it is only a guess).
         The group, clock, and exercise history use light-mode colors.
   - [x] G11 finish recap shows the start and end times, elapsed time, sets, PRs, and each exercise's previous logged day.
         Save to journal opens the date in the Journal. The optional gym day note is shared by groups on that date and included in backups (database v4).
