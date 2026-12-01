@@ -1,0 +1,270 @@
+<title>Today Workout Navigation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE work: mockups to choose from
+   IDEA one working app: Journal, exercise and day of today, every phone live
+   PICTURE phones per proposal, starting at the moment it matters
+   COLOUR the app palette (Theme.kt)
+   TYPE Space Grotesk + Inter, as the other mockups
+   LAYOUT proposals stacked; phones in a row that scrolls sideways on a phone */
+:root { color-scheme: light dark; --bg: light-dark(#f4f2fa, #0c0b10); --card: light-dark(#fff, #17151d); --ink: light-dark(#18151f, #f1eff6); --mut: light-dark(#5b5668, #a7a1b5); --ln: light-dark(#dfdbe9, #2b2836); --ac: light-dark(#6d28d9, #a78bfa); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow-x: clip; padding-block: 28px 56px; padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1120px; margin: 0 auto; }
+h1, h2 { font-family: "Space Grotesk", Inter, sans-serif; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 42px); }
+h2 { font-size: 26px; }
+p { margin: 6px 0 0; max-width: 70ch; color: var(--mut); }
+p b { color: var(--ink); }
+section { margin-top: 40px; }
+.row { display: flex; gap: 16px; overflow-x: auto; padding: 16px 2px 14px; }
+figure { margin: 0; flex: none; }
+figcaption { font-size: 14px; color: var(--mut); margin-bottom: 8px; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--ln); border-radius: 14px; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--ln); vertical-align: top; }
+tr:last-child td { border: 0; }
+.ph { --pbg: #000; --sf: #1a1c21; --pl: #23262c; --tx: #f2f3f5; --pm: #9aa0aa; --so: #c9cdd3; --fa: #6e747e; --pa: #7c3aed; --at: #c4b1ff; --ti: #2a2340; --se: #3a2f5c; --yl: #ffc107;
+  width: 340px; height: 724px; background: var(--pbg); color: var(--tx); border: 8px solid #26242d; border-radius: 34px; overflow: hidden; display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; position: relative; }
+.ph.light { --pbg: #f6f5fa; --sf: #fff; --pl: #e2e0ea; --tx: #17151f; --pm: #5e5a6b; --so: #3a3646; --fa: #8c889a; --pa: #6d28d9; --at: #5b21b6; --ti: #ede7fb; --se: #ede7fb; }
+.ph button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ph button:focus-visible, .ph input:focus-visible { outline: 2px solid var(--pa); outline-offset: 1px; }
+.in { flex: 1; overflow: hidden; padding: 0 12px; }
+.st { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 12px; font-weight: 600; }
+.ti { display: flex; justify-content: space-between; align-items: center; font-size: 24px; font-weight: 700; padding: 4px 4px 0; }
+.ti svg { color: var(--tx); }
+.mo { display: flex; align-items: center; height: 40px; }
+.mo b { width: 112px; text-align: center; }
+.mo button { width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; }
+.ph .lens { margin-right: auto; color: var(--pm); position: relative; }
+.ph .lens.on { color: var(--at); }
+.lens i { position: absolute; top: 8px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--pa); }
+.fd { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; border: 1.5px solid var(--pl); border-radius: 10px; min-height: 44px; padding: 5px 8px; }
+.fd input { flex: 1 1 70px; font: 16px Inter, sans-serif; font-size: 14px; border: 0; background: none; color: var(--tx); height: 30px; outline: 0; }
+.fd input::placeholder { color: var(--pm); opacity: 1; }
+.fd:focus-within { border-color: var(--pa); }
+.ph .x { width: 30px; height: 30px; color: var(--pm); font-size: 15px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 7px 0 0; scrollbar-width: none; margin-right: -12px; padding-right: 12px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding-right: 0; }
+.ph .chip { flex: none; display: flex; align-items: center; gap: 6px; background: var(--sf); border: 1px solid var(--pl); border-radius: 16px; padding: 6px 11px; color: var(--so); font-weight: 600; white-space: nowrap; }
+.ph .chip.on { background: var(--ti); border-color: var(--pa); color: var(--at); }
+.chip i { width: 8px; height: 8px; border-radius: 50%; }
+.chip i.sq { border-radius: 2px; }
+.pan { background: var(--sf); border: 1px solid var(--pl); border-radius: 14px; padding: 4px 12px 14px; margin-top: 6px; }
+.pan .chip { background: var(--pbg); }
+.pan h4 { margin: 12px 0 0; font-size: 13px; color: var(--pm); font-weight: 600; }
+.tot { display: flex; align-items: center; background: var(--sf); border-radius: 12px; padding: 0 10px; min-height: 36px; margin-top: 7px; color: var(--pm); font-size: 12px; }
+.tot b { color: var(--tx); }
+.tot span { flex: 1; }
+.ph .tot button { color: var(--at); font-weight: 700; font-size: 13px; min-width: 30px; height: 34px; }
+.cal { background: var(--sf); border: 1px solid var(--pl); border-radius: 14px; padding: 4px; margin-top: 5px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.cal small { color: var(--pm); font-weight: 600; font-size: 12px; }
+.ph .d { width: 40px; height: 40px; border-radius: 50%; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.ph .d.no { font-weight: 400; }
+.ph .d.dim { color: var(--fa); }
+.ph .d.hit { background: var(--se); border-color: var(--pa); }
+.ph .d.sel { background: var(--se); }
+.sp { display: flex; gap: 1px; width: 26px; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 2px; }
+.sp i { flex: 1; }
+.dt { width: 4px; height: 4px; border-radius: 50%; margin-top: 2px; }
+.day { margin-top: 8px; font-weight: 700; font-size: 14px; }
+.c { background: var(--sf); border-radius: 14px; padding: 9px 11px; margin-top: 6px; border-left: 5px solid; }
+.c small { display: block; color: var(--pm); font-size: 12px; }
+.c mark { background: none; color: var(--at); font-weight: 600; }
+.nt { color: var(--pm); font-style: italic; margin-top: 4px; }
+.ph mark.w { background: var(--ti); color: var(--at); border-radius: 3px; font-weight: 700; }
+.kb { position: absolute; inset: auto 0 0 0; background: var(--pl); padding: 7px 4px 12px; display: grid; gap: 6px; }
+.kb div { display: flex; gap: 4px; justify-content: center; }
+.ph .kb button { flex: 1; max-width: 29px; height: 44px; border-radius: 6px; background: var(--sf); color: var(--tx); font-size: 16px; }
+.ph .kb .wd { max-width: none; flex: 2; font-size: 13px; }
+.ph .kb .go { background: var(--pa); color: #fff; font-weight: 700; }
+.nav { display: flex; border-top: 1px solid var(--pl); background: var(--sf); padding: 8px 0 12px; }
+.nav span { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--pm); }
+.nav .on { color: var(--at); font-weight: 700; }
+.mo { gap: 0; }
+.ph .mo .tp { width: auto; display: flex; align-items: center; gap: 5px; margin-left: auto; height: 30px; padding: 0 9px; border-radius: 15px; background: var(--ti); color: var(--at); font-weight: 700; font-size: 13px; }
+.ph .lens.has { margin-right: 0; }
+.tp i, .run i, .fl i { width: 7px; height: 7px; border-radius: 50%; background: #00bfa5; flex: none; }
+.ph .fl { position: absolute; right: 12px; bottom: 66px; height: 40px; padding: 0 14px; border-radius: 20px; background: var(--pa); color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+.ph .d.tod { border-color: var(--pa); }
+.dayrow { display: flex; align-items: center; margin-top: 8px; min-height: 40px; }
+.dayrow b { flex: 1; font-size: 14px; }
+.ph .more { width: 40px; height: 40px; color: var(--at); font-size: 20px; font-weight: 700; }
+.ph .run { width: 100%; display: flex; align-items: center; gap: 8px; background: var(--ti); color: var(--at); border-radius: 14px; min-height: 46px; padding: 0 12px; font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.run span { margin-left: auto; font-weight: 600; font-size: 13px; }
+.menu { background: var(--pl); border-radius: 10px; padding: 12px 14px; position: absolute; right: 16px; font-size: 14px; z-index: 2; }
+.nav button { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--pm); min-height: 32px; }
+.ph .nav button { font-size: 12px; color: var(--pm); font-weight: 600; }
+.ph .nav button.on { color: var(--at); font-weight: 700; }
+.hidden { opacity: .35; }
+.tir { display: flex; align-items: center; gap: 14px; }
+.ph .cb { width: 24px; height: 24px; border: 2px solid var(--tx); border-top-width: 6px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1; display: grid; place-items: center; position: relative; }
+.ph .cb.off { opacity: .35; }
+.cb i, .nav i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #00bfa5; top: -9px; right: -6px; }
+.ph .lk { color: var(--at); font-weight: 700; font-size: 13px; height: 40px; padding: 0 8px; display: flex; align-items: center; gap: 5px; }
+.lk i, .bar i { width: 7px; height: 7px; border-radius: 50%; background: #00bfa5; flex: none; }
+.ph .nav .td { position: relative; background: var(--ti); border-radius: 16px; color: var(--at); font-weight: 700; margin: 0 14px; }
+.nav .td i { top: 2px; right: 8px; }
+.ph .mo .mt { width: 112px; font-weight: 700; font-size: 13px; line-height: 1.15; }
+.mt small { display: block; color: var(--at); font-size: 12px; font-weight: 700; }
+.ph .bar { display: flex; align-items: center; gap: 8px; background: var(--ti); color: var(--at); min-height: 46px; padding: 0 16px; font-weight: 700; font-size: 14px; }
+.bar span { margin-left: auto; font-weight: 600; font-size: 13px; }
+.ph .nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.nav .ic { width: 56px; height: 28px; border-radius: 14px; display: grid; place-items: center; }
+.nav .on .ic { background: var(--ti); }
+.nav .cal1 { width: 21px; height: 20px; border: 2px solid currentColor; border-top-width: 6px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 12px; text-align: center; position: relative; }
+.nav .away .cal1 { background: var(--pa); border-color: var(--pa); color: #fff; }
+.nav .away .cal1::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--yl); right: -8px; top: -10px; }
+.gc { background: var(--sf); border-radius: 14px; overflow: hidden; margin-top: 4px; }
+.ph .gc button { display: flex; width: 100%; align-items: center; text-align: left; min-height: 46px; padding: 0 12px; border-left: 5px solid; font-size: 14px; font-weight: 600; }
+.ph .gc .hd { border-left-color: transparent; color: var(--pm); font-size: 13px; min-height: 40px; }
+.gc span, .sheet span { margin-left: auto; color: var(--pm); font-weight: 500; font-size: 13px; }
+.gc button:active, .sheet button:active { background: var(--ti); }
+.lh { display: flex; align-items: center; min-height: 52px; gap: 2px; margin: 0 -8px; }
+.ph .ib { width: 40px; height: 44px; font-size: 20px; display: grid; place-items: center; }
+.ph .nm { flex: 1; text-align: left; font-size: 19px; font-weight: 700; min-height: 44px; }
+.nm em { font-style: normal; color: var(--at); font-size: 15px; }
+.rp { background: var(--pl); border-radius: 14px; padding: 5px 10px; font-weight: 700; font-size: 13px; }
+.tabs { display: flex; justify-content: space-around; border-bottom: 1px solid var(--sf); color: var(--pm); font-weight: 600; font-size: 14px; }
+.tabs span { padding: 8px 8px; border-bottom: 2px solid transparent; }
+.tabs span:first-child { color: var(--tx); border-color: var(--pa); }
+.sets { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 10px 0; min-height: 0; }
+.sets div { background: var(--sf); border-radius: 12px; padding: 10px 12px; display: flex; font-size: 14px; }
+.sets b { font-weight: 600; }
+.sets span { margin-left: auto; color: var(--pm); }
+.log { display: flex; flex-direction: column; height: 100%; padding-bottom: 14px; }
+.num { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.num div { background: var(--sf); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; height: 58px; padding: 0 4px; }
+.num b { font-size: 18px; text-align: center; }
+.num b small { display: block; font-size: 11px; color: var(--pm); font-weight: 500; }
+.ph .num button { width: 40px; height: 44px; font-size: 20px; color: var(--at); }
+.ph .big { width: 100%; height: 50px; border-radius: 14px; background: var(--pa); color: #fff; font-weight: 700; font-size: 16px; margin-top: 8px; }
+.ph .sheet { position: absolute; left: 12px; right: 12px; top: 76px; background: var(--pl); border-radius: 14px; overflow: hidden; z-index: 3; box-shadow: 0 10px 30px #0008; }
+.ph .sheet button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 0 14px; font-size: 15px; font-weight: 600; text-align: left; }
+.sheet i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.ph .sheet .cur { background: var(--ti); color: var(--at); }
+.ph .sheet .ac { color: var(--at); }
+.tags { display: flex; gap: 6px; overflow-x: auto; padding: 7px 0; scrollbar-width: none; flex: none; }
+.ph .tags button { flex: none; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--sf); border: 1px solid var(--pl); color: var(--so); font-weight: 600; font-size: 13px; }
+.ph .tags .cur { background: var(--ti); border-color: var(--pa); color: var(--at); }
+</style>
+<main>
+<h1>Muoversi nell'allenamento di oggi</h1>
+<p>Tutti i telefoni funzionano: registra serie, passa da un esercizio all'altro, torna al Journal, tocca di nuovo la tab. Oggi è martedì 1 dicembre 2026. Dati di esempio.</p>
+<section><h2>0. L'icona Journal con il giorno di oggi</h2><p>La tab si chiama sempre Journal e il numero c'è sempre. Su un altro giorno l'icona si accende: un tocco e torni a oggi. Prova.</p><div class="row" id="s0"></div></section>
+<section><h2>1. Tocco diretto dal Journal</h2><p>Nella scheda gym ogni esercizio si apre da solo. Il titolo della scheda apre il giorno intero, come fa adesso tutta la scheda.</p><div class="row" id="s1"></div></section>
+<section><h2>2a. Tocca il nome dell'esercizio</h2><p>Il nome con ▾ apre l'elenco di oggi. Nessuno spazio in più; due tocchi per cambiare.</p><div class="row" id="s2"></div></section>
+<section><h2>2b. Una riga di chip</h2><p>Gli esercizi di oggi sempre in vista, un tocco solo. Toglie circa 48 dp alle serie.</p><div class="row" id="s3"></div></section>
+<section><h2>3. Barra per riprendere</h2><p>Sopra le tab, l'ultimo esercizio di oggi. Funziona anche senza un gruppo avviato; sparisce un'ora dopo l'ultima serie.</p><div class="row" id="s4"></div></section>
+<section>
+<h2>Confronto</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>2a</th><th>2b</th><th>3</th></tr></thead>
+<tbody>
+<tr><td>Da un esercizio all'altro</td><td>2 tocchi</td><td>1 tocco</td><td>no, riapre l'ultimo</td></tr>
+<tr><td>Spazio in più</td><td>niente</td><td>48 dp nell'esercizio</td><td>46 dp nelle tab</td></tr>
+<tr><td>Si vede che c'è</td><td>la ▾</td><td>sì</td><td>sì</td></tr>
+<tr><td>Con molti esercizi</td><td>elenco intero</td><td>la riga scorre</td><td>uguale</td></tr>
+</tbody></table></div>
+<p><b>Consiglio 0 + 1 + 2a.</b> La 3 solo se esci spesso dall'esercizio tra una serie e l'altra.</p>
+</section>
+</main>
+<script>
+{
+const EX = { 'Barbell Squat': ['Squat', '#8BC34A'], Deadlift: ['Deadlift', '#8BC34A'], 'Leg Curl': ['Leg Curl', '#8BC34A'], Dips: ['Dips', '#FF8A50'], Row: ['Row', '#5B8DEF'], 'Overhead Press': ['Press', '#FF8A50'] };
+const KG = { 'Barbell Squat': 90, Deadlift: 120, 'Leg Curl': 35, Dips: 10, Row: 60, 'Overhead Press': 40 };
+const STEP = 2.5;
+const M = { 11: ['November', 30, 6], 12: ['December', 31, 1] };
+const TODAY = 1201;
+const LENS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
+const GEAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="3.4 2.5" stroke-width="3"/></svg>';
+const TIMER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 13V8M9 2h6"/></svg>';
+const BAR = '<svg width="22" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 6v12M17 6v12M3 9v6M21 9v6M7 12h10"/></svg>';
+const PEN = '✎';
+const rep = (n, v) => Array.from({ length: n }, () => v);
+const fmt = x => `${x[0]} kg × ${x[1]}`;
+const phone = (host, o) => {
+  const log = { 1102: [['Barbell Squat', rep(5, [85, 5])]], 1109: [['Overhead Press', rep(5, [40, 4])]], 1116: [['Deadlift', rep(4, [115, 5])]], 1121: [['Dips', rep(5, [10, 8])]], 1126: [['Barbell Squat', rep(5, [87.5, 5])], ['Dips', rep(4, [10, 8])]], [TODAY]: [['Barbell Squat', rep(4, [90, 5])], ['Deadlift', rep(1, [120, 5])]] };
+  const st = { day: o.day || TODAY, mon: Math.floor((o.day || TODAY) / 100), view: o.view || 'Journal', ex: o.ex || 'Deadlift', from: 'Journal', sheet: !!o.sheet, kg: KG[o.ex || 'Deadlift'], reps: 5, last: 'Deadlift' };
+  const of = d => log[d] || [];
+  const list = () => of(TODAY);
+  const sets = e => (list().find(x => x[0] === e) || [e, []])[1];
+  const word = n => `${n} ${n === 1 ? 'set' : 'sets'}`;
+  const open = e => { if (st.view === 'Journal' || st.view === 'Day') st.from = st.view; const s = sets(e), l = s[s.length - 1]; st.ex = e; st.view = 'Log'; st.sheet = false; st.kg = l ? l[0] : KG[e]; st.reps = l ? l[1] : 5; };
+  const nav = () => {
+    const away = st.view === 'Journal' && (st.day !== TODAY || st.mon !== 12);
+    const on = st.view === 'Day' ? 'Gym' : st.view;
+    const bar = o.bar && st.view !== 'Day' ? `<button class="bar" data-open="${st.last}"><i></i>${st.last}<span>3 min ago ›</span></button>` : '';
+    return bar + `<div class="nav">${[['Journal', '<span class="cal1">1</span>'], ['Intervals', TIMER], ['Gym', BAR]].map(([t, ic]) => `<button data-tab="${t}" class="${t === on ? 'on' : ''}${t === 'Journal' && away ? ' away' : ''}"><span class="ic">${ic}</span>${t}</button>`).join('')}</div>`;
+  };
+  const card = d => {
+    const l = of(d);
+    if (!l.length) return '<small style="color:var(--fa);font-size:14px">No sessions this day.</small>';
+    return `<div class="gc"><button class="hd" data-a="day">Gym<span>${d === TODAY ? 'whole day ›' : word(l.reduce((a, x) => a + x[1].length, 0))}</span></button>${l.map(([e, s]) => `<button style="border-left-color:${EX[e][1]}" data-open="${e}">${e}<span>${word(s.length)} ›</span></button>`).join('')}</div>`;
+  };
+  const journal = () => {
+    const [name, len, off] = M[st.mon];
+    const keys = Object.keys(log).map(Number).filter(d => Math.floor(d / 100) === st.mon);
+    const total = keys.flatMap(of).reduce((a, x) => a + x[1].length, 0);
+    let cal = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<small>${x}</small>`).join('') + '<span></span>'.repeat(off);
+    for (let n = 1; n <= len; n++) {
+      const d = st.mon * 100 + n, l = of(d);
+      cal += `<button class="d${l.length ? '' : ' no'}${d > TODAY ? ' dim' : ''}${d === st.day ? ' sel' : d === TODAY ? ' tod' : ''}" ${d > TODAY ? 'disabled' : ''} data-d="${d}" aria-label="${n} ${name}">${n}${l.length ? `<span class="sp">${l.map(([e, s]) => `<i style="background:${EX[e][1]};flex:${s.length}"></i>`).join('')}</span>` : ''}</button>`;
+    }
+    const dm = Math.floor(st.day / 100), dn = st.day % 100;
+    const label = st.day === TODAY ? 'Today' : new Date(2026, dm - 1, dn).toLocaleDateString('en-GB', { weekday: 'long' }) + ` ${dn} ${M[dm][0]}`;
+    return `<div class="in"><div class="ti">Journal${GEAR}</div><div class="mo"><button class="lens" aria-label="Search">${LENS}</button><button data-a="pm" aria-label="Previous month">‹</button><b>${name} 2026</b><button data-a="nm" aria-label="Next month"${st.mon === 12 ? ' class="hidden"' : ''}>›</button></div><div class="tot"><span><b>${keys.length}</b> ${keys.length === 1 ? 'day' : 'days'} · <b>${total}</b> gym sets</span><button>Stats ›</button></div><div class="cal">${cal}</div><div class="dayrow"><b>${label}</b><button class="more" aria-label="Day actions">⋮</button></div>${card(st.day)}</div>` + nav();
+  };
+  const logView = () => {
+    const s = sets(st.ex);
+    const chips = o.chips ? `<div class="tags">${list().map(([e, x]) => `<button class="${e === st.ex ? 'cur' : ''}" data-open="${e}">${EX[e][0]} ${x.length}</button>`).join('')}${list().some(x => x[0] === st.ex) ? '' : `<button class="cur">${EX[st.ex][0]}</button>`}<button data-a="pick" aria-label="Add exercise">+</button></div>` : '';
+    const sheet = st.sheet ? `<div class="sheet">${list().map(([e, x]) => `<button class="${e === st.ex ? 'cur' : ''}" data-open="${e}"><i style="background:${EX[e][1]}"></i>${e}<span>${word(x.length)}</span></button>`).join('')}<button class="ac" data-a="pick">+ Add exercise</button><button class="ac" data-a="day">Whole day</button></div>` : '';
+    const name = o.chips ? `<span class="nm" style="display:flex;align-items:center">${st.ex}</span>` : `<button class="nm" data-a="sheet" aria-expanded="${st.sheet}">${st.ex} <em>▾</em></button>`;
+    return `<div class="in log"><div class="lh"><button class="ib" data-a="back" aria-label="Back">←</button>${name}<span class="rp">1:24</span><span class="ib">${PEN}</span></div>${chips}<div class="tabs"><span>Log</span><span>History</span><span>Graph</span><span>Records</span></div><div class="sets">${s.map((x, n) => `<div><b>${fmt(x)}</b><span>${n + 1}</span></div>`).join('') || '<small style="color:var(--fa);font-size:14px">No sets yet.</small>'}</div><div class="num"><div><button data-a="k-" aria-label="Less weight">−</button><b>${st.kg}<small>kg</small></b><button data-a="k+" aria-label="More weight">+</button></div><div><button data-a="r-" aria-label="Fewer reps">−</button><b>${st.reps}<small>reps</small></b><button data-a="r+" aria-label="More reps">+</button></div></div><button class="big" data-a="log">Log set</button></div>${sheet}`;
+  };
+  const dayView = () => `<div class="in"><div class="lh"><button class="ib" data-a="tojournal" aria-label="Back">←</button><b style="font-size:22px">Today</b></div>${list().map(([e, s]) => `<div class="gc"><button style="border-left-color:${EX[e][1]}" data-open="${e}">${e}<span>${s.map(x => x[0] + '×' + x[1]).slice(0, 4).join('  ')} ›</span></button></div>`).join('')}<button class="big" data-a="pick" style="background:var(--ti);color:var(--at)">+ Add exercise</button></div>` + nav();
+  const pickView = () => `<div class="in"><div class="lh"><button class="ib" data-a="tojournal" aria-label="Back">←</button><b style="font-size:19px">Add exercise</b></div><div class="gc">${Object.keys(EX).filter(e => !list().some(x => x[0] === e)).map(e => `<button style="border-left-color:${EX[e][1]}" data-open="${e}">${e}</button>`).join('')}</div></div>`;
+  const other = () => `<div class="in"><div class="ti">${st.view}${GEAR}</div><p style="color:var(--pm);margin-top:16px">La tab di sempre.</p></div>` + nav();
+  const draw = () => {
+    const v = { Journal: journal, Log: logView, Day: dayView, Pick: pickView }[st.view] || other;
+    host.innerHTML = '<div class="st"><span>9:41</span><span>84%</span></div>' + v();
+    const cur = host.querySelector('.tags .cur');
+    if (cur) cur.parentNode.scrollLeft = cur.offsetLeft - 60;
+  };
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) { if (st.sheet) { st.sheet = false; draw(); } return; }
+    const { d, a, tab } = b.dataset, ex = b.dataset.open;
+    if (tab) { if (tab === 'Journal' && st.view === 'Journal') { st.day = TODAY; st.mon = 12; } st.view = tab; }
+    else if (ex) { if (st.view === 'Journal' && st.day !== TODAY && !b.classList.contains('bar')) return; open(ex); }
+    else if (d) st.day = +d;
+    else if (a === 'day') { if (st.view === 'Journal' && st.day !== TODAY) return; st.view = 'Day'; st.sheet = false; }
+    else if (a === 'sheet') st.sheet = !st.sheet;
+    else if (a === 'pick') { st.view = 'Pick'; st.sheet = false; }
+    else if (a === 'back') { st.view = st.from; st.sheet = false; }
+    else if (a === 'tojournal') st.view = 'Journal';
+    else if (a === 'k-' || a === 'k+') st.kg += a === 'k+' ? STEP : -STEP;
+    else if (a === 'r-' || a === 'r+') st.reps = Math.max(1, st.reps + (a === 'r+' ? 1 : -1));
+    else if (a === 'log') { let x = list().find(y => y[0] === st.ex); if (!x) { x = [st.ex, []]; list().push(x); } x[1].push([st.kg, st.reps]); st.last = st.ex; }
+    else if (a === 'pm' || a === 'nm') { const m = a === 'pm' ? 11 : 12; if (m !== st.mon) { st.mon = m; st.day = m === 11 ? 1126 : TODAY; } }
+    draw();
+  });
+  if (o.light) host.classList.add('light');
+  draw();
+};
+const row = (id, list) => list.forEach(([cap, o]) => {
+  const f = document.createElement('figure');
+  f.innerHTML = `<figcaption>${cap}</figcaption><div class="ph"></div>`;
+  document.getElementById(id).append(f);
+  phone(f.querySelector('.ph'), o);
+});
+row('s0', [['Su un giorno passato: icona accesa', { day: 1126 }], ['Già su oggi', {}], ['Giorno passato, tema chiaro', { day: 1126, light: true }]]);
+row('s1', [['Tocca Barbell Squat', {}], ['Dopo il tocco su Deadlift', { view: 'Log' }], ['Tema chiaro', { light: true }]]);
+row('s2', [['Tocca il nome', { view: 'Log' }], ['Elenco aperto', { view: 'Log', sheet: true }], ['Elenco aperto, tema chiaro', { view: 'Log', sheet: true, light: true }]]);
+row('s3', [['Deadlift', { view: 'Log', chips: true }], ['Squat', { view: 'Log', ex: 'Barbell Squat', chips: true }], ['Tema chiaro', { view: 'Log', chips: true, light: true }]]);
+row('s4', [['Su un giorno passato', { day: 1126, bar: true }], ['Su Intervals', { view: 'Intervals', bar: true }], ['Su oggi, tema chiaro', { bar: true, light: true }]]);
+}
+</script>

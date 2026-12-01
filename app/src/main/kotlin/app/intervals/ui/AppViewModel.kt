@@ -118,6 +118,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         tab = destination
     }
 
+    /** A tap on the bottom bar: on the Journal's own tab it goes back to today (mockup intervals-today-navigation.html, 0). */
+    fun tapTab(destination: Tab) {
+        if (destination == Tab.JOURNAL && tab == Tab.JOURNAL) openJournalDay(LocalDate.now().toString())
+        else selectTab(destination)
+    }
+
+    /** The Journal shows a day that isn't today: its tab icon is lit. */
+    var journalAway by mutableStateOf(false)
+
     /** A day requested by another screen. The Journal consumes it. */
     var journalFocusDay by mutableStateOf<String?>(null)
 

@@ -33,6 +33,14 @@ class AppNavigationTest {
             vm.closeGymDay()
             assertEquals(Tab.GYM, vm.tab)
             assertNull(vm.gymDayRoute)
+
+            // the bar's Journal comes back where it was; on the Journal it asks for today
+            vm.journalFocusDay = null
+            vm.tapTab(Tab.JOURNAL)
+            assertEquals(Tab.JOURNAL, vm.tab)
+            assertNull(vm.journalFocusDay)
+            vm.tapTab(Tab.JOURNAL)
+            assertEquals(java.time.LocalDate.now().toString(), vm.journalFocusDay)
         } finally {
             vm.viewModelScope.cancel()
         }

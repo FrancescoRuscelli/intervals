@@ -135,7 +135,7 @@ fun JournalScreen(vm: AppViewModel) {
 private fun JournalCalendar(vm: AppViewModel) {
     val p = LocalPalette.current
     val zone = remember { ZoneId.systemDefault() }
-    val today = remember { LocalDate.now(zone) }
+    val today = app.intervals.ui.rememberToday()
     // one calendar page per month and one day page per day, from 2000 to today
     val firstMonth = remember { YearMonth.of(2000, 1) }
     val firstDay = remember { firstMonth.atDay(1) }
@@ -148,6 +148,7 @@ private fun JournalCalendar(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val month = firstMonth.plusMonths(pager.currentPage.toLong())
     val selectedDay = firstDay.plusDays(days.currentPage.toLong())
+    LaunchedEffect(selectedDay, today) { vm.journalAway = selectedDay != today }
 
     // the whole history, like the records already read it
     val allSessions by remember { vm.sessions(0, Long.MAX_VALUE) }.collectAsState(initial = null)

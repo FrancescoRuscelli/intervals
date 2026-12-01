@@ -5,6 +5,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +87,7 @@ fun App(vm: AppViewModel) {
             Scaffold(
                 containerColor = p.bg,
                 snackbarHost = { SnackbarHost(snack) },
-                bottomBar = { if (vm.overlays.isEmpty()) BottomBar(vm.tab, vm::selectTab) },
+                bottomBar = { if (vm.overlays.isEmpty()) BottomBar(vm.tab, vm.journalAway, vm::tapTab) },
             ) { inner ->
                 Box(Modifier.padding(inner)) {
                     val selected = vm.tab
@@ -132,8 +142,9 @@ fun App(vm: AppViewModel) {
 }
 
 @Composable
-private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
+private fun BottomBar(current: Tab, journalAway: Boolean, onSelect: (Tab) -> Unit) {
     val p = LocalPalette.current
+    val today = rememberToday()
     NavigationBar(containerColor = p.sheet, tonalElevation = 0.dp) {
         val items: List<Triple<Tab, String, ImageVector>> = listOf(
             Triple(Tab.JOURNAL, "Journal", AppIcons.Journal),
@@ -144,7 +155,11 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
             NavigationBarItem(
                 selected = tab == current,
                 onClick = { onSelect(tab) },
-                icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                icon = {
+                    if (tab == Tab.JOURNAL) JournalIcon(today.dayOfMonth, lit = journalAway && current == Tab.JOURNAL)
+                    else Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                },
+                modifier = if (tab == Tab.JOURNAL && tab == current && journalAway) Modifier.semantics { stateDescription = "Tap to go to today" } else Modifier,
                 label = { Text(label, fontSize = 12.sp, fontWeight = if (tab == current) FontWeight.Bold else FontWeight.SemiBold) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = p.accentText, selectedTextColor = p.accentText, indicatorColor = p.tint,
@@ -153,6 +168,33 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
             )
         }
     }
+}
+
+/** The Journal's calendar with today's day in it; [lit] (filled, yellow dot) while another day is shown. */
+@Composable
+private fun JournalIcon(day: Int, lit: Boolean) {
+    val p = LocalPalette.current
+    val color = if (lit) p.accent else LocalContentColor.current
+    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+        if (lit) Icon(AppIcons.JournalFilled, null, tint = color, modifier = Modifier.size(22.dp))
+        Icon(AppIcons.Journal, null, tint = color, modifier = Modifier.size(22.dp))
+        // sized in dp: it must stay inside the drawing whatever the phone's text size
+        val size = with(LocalDensity.current) { 9.dp.toSp() }
+        Text("$day", color = if (lit) p.onAccent else color, fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false, modifier = Modifier.offset(y = 2.8.dp))
+        if (lit) Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-2).dp).size(7.dp).background(p.yellow, CircleShape))
+    }
+}
+
+/** Today, read again each time the app comes back on screen (it may stay open past midnight). */
+@Composable
+internal fun rememberToday(): LocalDate {
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleResumeEffect(Unit) {
+        today = LocalDate.now()
+        onPauseOrDispose { }
+    }
+    return today
 }
 
 /** True while the keyboard is on screen. */

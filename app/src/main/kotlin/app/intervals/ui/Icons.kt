@@ -32,6 +32,8 @@ object AppIcons {
     val Intervals = stroke("M12 8v5l3 2M9 2h6M12 4a9 9 0 1 0 0 18a9 9 0 0 0 0-18")
     val Gym = stroke("M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12")
     val Journal = stroke("M3.5 7.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-12a2.5 2.5 0 0 1-2.5-2.5zM3.5 10h17M8 3v4M16 3v4")
+    /** The body alone, under [Journal] when it is lit. */
+    val JournalFilled = fill("M3.5 7.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-12a2.5 2.5 0 0 1-2.5-2.5z")
     val Stats = stroke("M5 20v-8M12 20V5M19 20v-5", 2.2f)
     val Settings = stroke("M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1")
     val Import = stroke("M12 3v12M7 10l5 5 5-5M4 21h16")

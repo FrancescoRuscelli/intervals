@@ -101,6 +101,9 @@ new **Progress** screen per workout: a graph per logged field (left vs right) an
    exercises, tags (gym and Intervals), workouts, set notes (quick tags are in them), session and day notes, "stopped". Several words = all on the same
    set or session; the day's note counts for the whole day. Typing marks the days; the keyboard's Search opens the latest one; "N days found · M this month"
    with ‹ › replaces the totals. Logic: `journalItems` / `findDays` in core.
+   **Back to today** (2026-12-01, mockup `intervals-today-navigation.html`, 0): the Journal tab's icon is a calendar with today's day; on another day it is
+   filled with a yellow dot, and a tap on it (already on the Journal) goes to today; an open search stays. Discarded: a Today button (`intervals-journal-today.html`),
+   the list of today's exercises in the log (2a, 2b), a resume bar (3).
 7. **Stats**: Week / Month / Year; time, sessions, completed; minutes per week chart; most done workouts.
 8. **Settings**: theme (System / Light / Dark), accent color (purple default), voice names + language, beeps, volume,
    lower music during cues, disc spin (circular slider, 5 stops), keep screen on, lock controls; import, **backup to file**, **restore**.
