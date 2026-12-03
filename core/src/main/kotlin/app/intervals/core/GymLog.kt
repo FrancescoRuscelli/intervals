@@ -41,6 +41,22 @@ fun applyChoices(sets: List<GymSet>, before: Pair<String?, Map<String, String>>,
     }
 }
 
+/** The numbers all [sets] share (weight, reps, time, distance) on a copy of the first; null where they differ. */
+fun commonNumbers(sets: List<GymSet>): GymSet {
+    fun <T> same(f: (GymSet) -> T?): T? = sets.map(f).distinct().singleOrNull()
+    return sets.first().copy(weightKg = same { it.weightKg }, reps = same { it.reps }, timeSec = same { it.timeSec }, distance = same { it.distance })
+}
+
+/** [sets] with each number changed from [before] to [after] put on all of them; the others stay each set's own. */
+fun applyNumbers(sets: List<GymSet>, before: GymSet, after: GymSet): List<GymSet> = sets.map { s ->
+    s.copy(
+        weightKg = if (after.weightKg != before.weightKg) after.weightKg else s.weightKg,
+        reps = if (after.reps != before.reps) after.reps else s.reps,
+        timeSec = if (after.timeSec != before.timeSec) after.timeSec else s.timeSec,
+        distance = if (after.distance != before.distance) after.distance else s.distance,
+    )
+}
+
 /** After a set on one side, the next is on the other; "both" stays both. */
 fun SideChoice.afterSet(): SideChoice = when (this) {
     SideChoice.LEFT -> SideChoice.RIGHT

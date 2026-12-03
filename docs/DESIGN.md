@@ -355,5 +355,7 @@ Safety copies made while changing the phone's gym data by hand (groups, Deep →
         The group, clock, and exercise history use light-mode colors.
   - [x] G11 finish recap shows the start and end times, elapsed time, sets, PRs, and each exercise's previous logged day.
         Save to journal opens the date in the Journal. The optional gym day note is shared by groups on that date and included in backups (database v4).
+  - [x] Several sets selected: everything they share can be changed for all (variant, choices, set-up, and now kg / reps / time /
+        distance); a number that differs shows "–" and stays each set's own. "Update N sets" + Undo (`commonNumbers` / `applyNumbers` in core).
   - not yet: groups suggested from the import, records recomputed (FitNotes PR flags not imported)
 - [x] App icon: week ring Mon-Sun (pink intervals, purple gym, grey missed) around a purple disc with the "done" check (options: https://claude.ai/artifact/1z82bwzzMouzMLoaQFaDhY, chosen H with E's purple disc); adaptive + themed icon in res/drawable/ic_launcher_*.xml

@@ -61,6 +61,8 @@ import app.intervals.core.variantOf
 import app.intervals.core.lastOfVariant
 import app.intervals.core.commonChoices
 import app.intervals.core.applyChoices
+import app.intervals.core.applyNumbers
+import app.intervals.core.commonNumbers
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -221,9 +223,12 @@ fun GymLogScreen(vm: AppViewModel, exerciseId: Long, day: String, initialTab: In
     val edit = selectedSets.singleOrNull()
     // several sets: their shared variant and choices, and what is picked for all of them (mockup intervals-bulk-change.html)
     val bulkBase = remember(selectedSets, ex) { if (bulk) commonChoices(selectedSets, ex) else null }
+    // and the numbers they share (null = they differ: that number stays each set's own)
+    val bulkNums = remember(selectedSets) { if (bulk) commonNumbers(selectedSets) else null }
     var bulkValues by remember(selectedIds) { mutableStateOf<Values?>(null) }
-    val bulkShown = bulkBase?.let { (vr, sp) -> bulkValues ?: Values(specs = sp, variant = vr) }
-    val bulkChanged = bulkBase != null && bulkValues != null && (bulkValues!!.variant to bulkValues!!.specs) != bulkBase
+    val bulkStart = bulkBase?.let { (vr, sp) -> bulkNums!!.copy(specs = sp, variant = vr).toValues() }
+    val bulkShown = bulkValues ?: bulkStart
+    val bulkChanged = bulkStart != null && bulkValues != null && bulkValues != bulkStart
     var updated by remember(exerciseId, day) { mutableStateOf(emptyList<GymSet>()) }
     LaunchedEffect(updated) { if (updated.isNotEmpty()) { kotlinx.coroutines.delay(6000); updated = emptyList() } }
     val v = if (edit != null) editValues else bulkShown ?: values ?: Values()
@@ -290,7 +295,10 @@ fun GymLogScreen(vm: AppViewModel, exerciseId: Long, day: String, initialTab: In
                 if (bulkChanged) BigButton("Update ${selectedSets.size} sets", p.pink, Color.White, {
                     val after = bulkValues!!
                     updated = selectedSets
-                    applyChoices(selectedSets, bulkBase!!, after.variant to after.specs).forEach(vm::updateGymSet)
+                    val n = bulkNums!!
+                    val nAfter = n.copy(weightKg = n.weightKg?.let { after.weightKg }, reps = n.reps?.let { after.reps },
+                        timeSec = n.timeSec?.let { after.timeSec }, distance = n.distance?.let { after.distance })
+                    applyNumbers(applyChoices(selectedSets, bulkBase!!, after.variant to after.specs), n, nAfter).forEach(vm::updateGymSet)
                     selectedIds = emptySet()
                 }, Modifier.weight(1.4f))
                 else BigButton("Delete", p.surface, p.dangerText, {
@@ -488,12 +496,14 @@ fun GymLogScreen(vm: AppViewModel, exerciseId: Long, day: String, initialTab: In
                                 GymField.REPS -> "reps" to "${v.reps}"
                                 else -> "distance" to formatKg(v.distance)
                             }
-                            NumCell(label, text, Modifier.weight(1f), enabled = !bulk, onTap = { typing = f },
+                            val same = !bulk || shared(bulkNums, f)
+                            NumCell(label, if (same) text else "–", Modifier.weight(1f), enabled = same, onTap = { typing = f },
                                 onMinus = { change { it.step(f, ex, -1) } }, onPlus = { change { it.step(f, ex, +1) } })
                         }
                     }
                     if (GymField.TIME in exV.fields) {
-                        if (selecting) NumCell("time", formatTime(v.timeSec), Modifier.fillMaxWidth(), enabled = !bulk, onTap = { typing = GymField.TIME },
+                        val sharedT = !bulk || shared(bulkNums, GymField.TIME)
+                        if (selecting) NumCell("time", if (sharedT) formatTime(v.timeSec) else "–", Modifier.fillMaxWidth(), enabled = sharedT, onTap = { typing = GymField.TIME },
                             onMinus = { change { it.step(GymField.TIME, ex, -1) } }, onPlus = { change { it.step(GymField.TIME, ex, +1) } })
                         else TimeRow(v.timeSec, measured, lastText, onType = { typing = GymField.TIME }, onStart = onStart,
                             onNudge = { d -> change { it.copy(timeSec = (it.timeSec + d).coerceAtLeast(0)) } })
@@ -563,6 +573,15 @@ fun GymLogScreen(vm: AppViewModel, exerciseId: Long, day: String, initialTab: In
             noteTargets = emptyList()
         }
     }
+}
+
+/** Whether the selected sets all have the same [f] (only those can be changed for all of them). */
+private fun shared(n: GymSet?, f: GymField) = when (f) {
+    GymField.WEIGHT -> n?.weightKg != null
+    GymField.REPS -> n?.reps != null
+    GymField.TIME -> n?.timeSec != null
+    GymField.DISTANCE -> n?.distance != null
+    GymField.BANDS -> false
 }
 
 /** − / + by the exercise's weight step, or by 1 for reps and seconds. */

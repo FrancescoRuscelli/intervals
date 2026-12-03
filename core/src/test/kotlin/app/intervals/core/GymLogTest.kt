@@ -63,6 +63,13 @@ class GymLogTest {
         assertEquals(null, c.first)
         assertEquals(listOf("normal", "normal"), applyChoices(sq, c, "normal" to c.second).map { it.variant })
         assertEquals(listOf(70.0, 90.0), applyChoices(sq, c, "normal" to c.second).map { it.weightKg })
+        // numbers: shared reps changed for all, different weights stay each set's own
+        val n = commonNumbers(sq)
+        assertEquals(null, n.weightKg)
+        assertEquals(sq[0].reps, n.reps)
+        val more = applyNumbers(sq, n, n.copy(reps = 8))
+        assertEquals(listOf(8, 8), more.map { it.reps })
+        assertEquals(listOf(70.0, 90.0), more.map { it.weightKg })
     }
 
     @Test
