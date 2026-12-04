@@ -166,7 +166,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Opens the editor on a new workout: empty, or a copy of a preset to save as yours. */
     fun newWorkoutFrom(template: Workout?) {
         overlays.remove(Overlay.NewWorkout)
-        val w = template ?: Workout(name = "", blocks = emptyList())
+        // a preset's "Fingers" takes the spelling of a tag already in use ("fingers"), else the list shows both
+        val used = workouts.value.orEmpty().flatMap { it.workout.tags }
+        val w = template?.let { t -> t.copy(tags = t.tags.mapTo(mutableSetOf()) { tag -> used.firstOrNull { it.equals(tag, ignoreCase = true) } ?: tag }) }
+            ?: Workout(name = "", blocks = emptyList())
         draft = Draft(null, w, Workout(name = "", blocks = emptyList()))
         overlays += Overlay.EditWorkout
     }

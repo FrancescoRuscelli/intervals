@@ -5,6 +5,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class JournalStatsTest {
     private val zone = ZoneId.of("Europe/Rome")
@@ -59,5 +60,12 @@ class JournalStatsTest {
         assertEquals(-1, valuesChange(session(0.0, 15.0, 2), session(5.0, 20.0, 1))?.second)
         // the presets are valid workouts
         assertEquals(3, PRESETS.count { it.section == "Fingers" })
+        val pinch = PRESETS.filter { it.section == "Pinch" }.map { it.workout }
+        assertEquals(2, pinch.size)
+        pinch.forEach { workout ->
+            val widths = workout.blocks.map { (it as Block.Single).series }.filter { it.perSide != null }
+            assertEquals(listOf("Small", "Medium", "Large"), widths.map { it.name })
+            assertTrue(widths.all { it.logFields.single().leftRightApart })
+        }
     }
 }
