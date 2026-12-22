@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open-Crimp in Intervals</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Open-Crimp: sensore di forza dentro Intervals. Proposta da approvare, dati di esempio.
+   UI in inglese come l'app; note in italiano. Palette di Theme.kt. */
+:root { --bg: #0c0b10; --ink: #f1eff6; --mut: #a7a1b5; }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; margin: 0; padding: 28px max(4vw, 16px) 56px; }
+main { max-width: 1180px; margin: 0 auto; }
+h1, h2 { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(28px, 5vw, 40px); }
+h2 { font-size: 24px; }
+section { margin-top: 38px; }
+section > p, header p { margin: 6px 0 0; max-width: 75ch; color: var(--mut); }
+section > p b, header p b { color: var(--ink); }
+.row { display: flex; gap: 18px; overflow-x: auto; padding: 16px 2px 12px; }
+figure { margin: 0; flex: none; }
+figcaption { font-size: 14px; color: var(--mut); margin-bottom: 8px; max-width: 300px; min-height: 42px; }
+.ph { --sf: #1a1c21; --pl: #23262c; --tx: #f2f3f5; --pm: #9aa0aa; --so: #c9cdd3; --pa: #7c3aed; --at: #c4b1ff; --ti: #2a2340;
+  --work: #e91e63; --rest: #ffc107; --teal: #00bfa5; --ok: #22c55e; --bad: #ef4444;
+  width: 300px; height: 610px; background: #000; color: var(--tx); border: 8px solid #26242d; border-radius: 34px;
+  padding: 14px; font-size: 13px; line-height: 1.35; overflow: hidden; position: relative; }
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.tt { font-size: 19px; font-weight: 700; }
+.card { background: var(--sf); border-radius: 16px; padding: 11px 12px; margin-bottom: 9px; }
+.lbl { color: var(--pm); font-size: 12px; }
+.big { font: 700 28px/1.05 "Space Grotesk", Inter, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.big small { font: 600 13px Inter, sans-serif; color: var(--pm); letter-spacing: 0; }
+.mid { font: 700 19px/1.1 "Space Grotesk", Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.two { display: flex; justify-content: space-between; gap: 10px; }
+.r { text-align: right; }
+.btn { display: inline-block; background: var(--pa); color: #fff; border-radius: 18px; padding: 7px 14px; font-weight: 650; }
+.btn.ghost { background: transparent; border: 1px solid var(--pl); color: var(--so); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.chip { border: 1px solid var(--pl); background: var(--sf); border-radius: 15px; padding: 5px 10px; color: var(--so); font-weight: 600; font-size: 12px; }
+.chip.on { background: var(--ti); border-color: var(--pa); color: var(--at); }
+.tag { font-size: 11px; font-weight: 700; border-radius: 9px; padding: 2px 7px; }
+.tag.ok { background: #0e3b35; color: #a4f5e8; }
+.tag.warn { background: #2e2410; color: #ffc107; }
+.tag.bad { background: #3b1212; color: #ff8a80; }
+.field { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--pl); padding: 8px 0; }
+.field:first-of-type { border-top: 0; }
+.field b { font: 700 15px "Space Grotesk", Inter, sans-serif; }
+.disc { display: block; margin: 2px auto 8px; width: 214px; height: 214px; }
+.disc text { font-family: Inter, sans-serif; }
+.ctl { display: flex; justify-content: space-around; align-items: center; position: absolute; bottom: 16px; left: 14px; right: 14px; color: var(--so); font-size: 20px; }
+.ctl .play { width: 46px; height: 46px; border-radius: 50%; background: var(--pa); color: #fff; display: grid; place-items: center; font-size: 16px; }
+svg.tr { display: block; width: 100%; height: 74px; }
+svg.tr.tall { height: 130px; }
+.ax { display: flex; justify-content: space-between; color: var(--pm); font-size: 10.5px; }
+.hold { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; border-top: 1px solid var(--pl); padding: 7px 0; font-size: 12.5px; }
+.hold:first-of-type { border-top: 0; }
+.hold .n { font-weight: 600; }
+.hold .v { font: 700 14px "Space Grotesk", Inter, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+.note { border-left: 2px solid var(--rest); padding-left: 9px; color: #ffdd79; font-size: 12px; margin-top: 8px; }
+.q { margin-top: 14px; padding: 12px 14px; border: 1px solid #3b2f63; border-radius: 14px; background: #15121f; max-width: 75ch; }
+.q b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<header>
+ <h1>Open-Crimp in Intervals</h1>
+ <p><b>Proposta da approvare.</b> Il sensore è facoltativo: senza, Intervals funziona come oggi. La curva si registra sempre durante le serie di lavoro (con ~1 s prima e dopo). Valori di esempio, <b>non calibrati</b>.</p>
+</header>
+
+<!-- ========== curve riutilizzate ========== -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <defs>
+  <!-- intervals: salita, picco, calo (260 x 74) -->
+  <symbol id="pull" viewBox="0 0 260 74">
+   <path d="M0 18H260M0 46H260" stroke="#2c2f36"/>
+   <path d="M0 70H58 C70 70 74 26 86 14 C92 9 98 11 104 16 C122 24 150 28 176 33 C196 36 204 60 214 70H260" fill="none" stroke="#ff8ab3" stroke-width="2.4"/>
+   <circle cx="95" cy="10.5" r="3.6" fill="#ffc107"/>
+  </symbol>
+  <!-- hold at load: fascia 19-21 kg, uscita sotto a metà (260 x 74) -->
+  <symbol id="band" viewBox="0 0 260 74">
+   <rect x="0" y="24" width="260" height="14" fill="#22c55e" opacity=".18"/>
+   <path d="M0 24H260M0 38H260" stroke="#22c55e" stroke-dasharray="3 3" opacity=".8"/>
+   <path d="M0 70H28 C40 70 46 34 56 30 C62 28 66 32 72 31 C100 30 120 33 140 32 C150 32 156 44 164 46 C170 47 174 36 182 33 C204 30 230 32 260 31" fill="none" stroke="#f2f3f5" stroke-width="2.2"/>
+   <path d="M150 38 C156 44 160 46 164 46 C168 46 172 40 175 38" fill="none" stroke="#ef4444" stroke-width="3"/>
+  </symbol>
+  <!-- hold at load: dentro la fascia, stabile -->
+  <symbol id="bandIn" viewBox="0 0 260 74">
+   <rect x="0" y="24" width="260" height="14" fill="#22c55e" opacity=".18"/>
+   <path d="M0 24H260M0 38H260" stroke="#22c55e" stroke-dasharray="3 3" opacity=".8"/>
+   <path d="M0 70H70 C84 70 90 34 102 30 C110 28 116 32 124 31 C160 30 210 32 260 31" fill="none" stroke="#22c55e" stroke-width="2.6"/>
+  </symbol>
+  <!-- hold at load: esce sotto la fascia proprio ora -->
+  <symbol id="bandOut" viewBox="0 0 260 74">
+   <rect x="0" y="24" width="260" height="14" fill="#22c55e" opacity=".18"/>
+   <path d="M0 24H260M0 38H260" stroke="#22c55e" stroke-dasharray="3 3" opacity=".8"/>
+   <path d="M0 31 C60 30 120 33 190 32 C210 32 222 34 228 38" fill="none" stroke="#22c55e" stroke-width="2.6"/>
+   <path d="M228 38 C236 44 248 48 260 49" fill="none" stroke="#ef4444" stroke-width="3"/>
+  </symbol>
+ </defs>
+</svg>
+
+<!-- ========== 1 ========== -->
+<section>
+ <h2>1 · Prima: sensore e serie</h2>
+ <p>Nell'editor della serie, una sezione <b>Force</b> sceglie la modalità. <b>Intervals</b> (predefinita) = timer come oggi, si registra soltanto. <b>Hold at load</b> = carico target con fascia; il conteggio parte dentro la fascia. Prima di Start, card del sensore con Connect e Tare.</p>
+ <div class="row">
+  <figure>
+   <figcaption>Edit series · sezione Force, modalità Hold at load</figcaption>
+   <div class="ph">
+    <div class="top"><span class="tt">Edit series</span><span class="lbl">Done</span></div>
+    <div class="card"><span class="lbl">Name</span><div class="mid">Hang 20 mm</div></div>
+    <div class="card two"><div><span class="lbl">Duration</span><div class="big">0:07</div></div><div class="r"><span class="lbl">Per side</span><div class="mid">Left · Right</div></div></div>
+    <div class="card">
+     <span class="lbl">Force</span>
+     <div class="chips"><span class="chip">Off</span><span class="chip">Intervals</span><span class="chip on">Hold at load</span></div>
+     <div style="margin-top:8px">
+      <div class="field"><span>Target</span><b>20.0 kg</b></div>
+      <div class="field"><span>Band</span><b>± 5 %</b></div>
+      <div class="field"><span>Max wait</span><b>0:10</b></div>
+     </div>
+     <p class="lbl" style="margin:6px 0 0">The 7 s start once you are in the band (19.0–21.0 kg). After 10 s without it, they start anyway.</p>
+    </div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>Setup del workout · card sensore facoltativa</figcaption>
+   <div class="ph">
+    <div class="top"><span class="tt">Hangboard</span><span class="lbl">✎</span></div>
+    <div class="card"><div class="mid">4 rounds · 12:40</div><span class="lbl">Hang 20 mm · Hold at load 20 kg</span></div>
+    <div class="card">
+     <div class="two"><b>Force sensor</b><span class="tag ok">Connected</span></div>
+     <p class="lbl" style="margin:4px 0 8px">Progressor_7125 · 1000 Hz · uncalibrated</p>
+     <div class="two" style="align-items:end"><div><span class="lbl">Now</span><div class="big">0.02 <small>kg</small></div></div><span class="btn">Tare</span></div>
+     <p class="lbl" style="margin:8px 0 0">Keep it unloaded, then Tare.</p>
+    </div>
+    <div class="card"><div class="two"><span>No sensor?</span><span class="lbl">Timer works as usual</span></div></div>
+    <div style="position:absolute;bottom:18px;left:14px;right:14px;text-align:center"><span class="btn" style="padding:10px 40px">▶ Start</span></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<!-- ========== 2 ========== -->
+<section>
+ <h2>2 · Player in modalità Intervals</h2>
+ <p>Il timer parte dal segnale, come oggi. Sotto il disco: forza attuale, picco della presa e ultimi 5 s. Se il sensore si scollega il timer continua; la presa è segnata incompleta.</p>
+ <div class="row">
+  <figure>
+   <figcaption>Durante la presa</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">✕</span><span class="lbl">Round 2/4 · 8:12 left</span><span class="tag ok">● Rec</span></div>
+    <svg class="disc" viewBox="0 0 214 214" role="img" aria-label="Player disc, Hang left, 4 seconds left">
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#2c2f36" stroke-width="8"/>
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#e91e63" stroke-width="10" stroke-dasharray="380 249" transform="rotate(-90 107 107)" stroke-linecap="round"/>
+     <circle cx="107" cy="107" r="86" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="270 270"/>
+     <circle cx="107" cy="107" r="78" fill="#e91e63"/>
+     <text x="107" y="82" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Hang · Left</text>
+     <text x="107" y="128" text-anchor="middle" fill="#fff" font-size="48" font-weight="700" font-family="Space Grotesk">0:04</text>
+    </svg>
+    <div class="card">
+     <div class="two"><div><span class="lbl">Force now</span><div class="big">16.4 <small>kg</small></div></div><div class="r"><span class="lbl">Peak this hold</span><div class="big">21.3 <small>kg</small></div></div></div>
+     <svg class="tr" viewBox="0 0 260 74" role="img" aria-label="Last 5 seconds of force"><use href="#pull"/></svg>
+     <div class="ax"><span>−5 s</span><span>now</span></div>
+    </div>
+    <div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>Sensore scollegato · il timer prosegue</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">✕</span><span class="lbl">Round 3/4 · 4:05 left</span><span class="tag bad">Sensor lost</span></div>
+    <svg class="disc" viewBox="0 0 214 214" role="img" aria-label="Player disc, Hang right, 6 seconds left">
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#2c2f36" stroke-width="8"/>
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#e91e63" stroke-width="10" stroke-dasharray="120 509" transform="rotate(-90 107 107)" stroke-linecap="round"/>
+     <circle cx="107" cy="107" r="78" fill="#e91e63"/>
+     <text x="107" y="82" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Hang · Right</text>
+     <text x="107" y="128" text-anchor="middle" fill="#fff" font-size="48" font-weight="700" font-family="Space Grotesk">0:06</text>
+    </svg>
+    <div class="card"><b>Reconnecting…</b><p class="lbl" style="margin:4px 0 0">This hold is saved as incomplete. The timer is not affected.</p></div>
+    <div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<!-- ========== 3 ========== -->
+<section>
+ <h2>3 · Player in modalità Hold at load</h2>
+ <p>Il disco aspetta il carico: <b>il conteggio dei 7 s parte appena entri nella fascia</b> e ci resti ~0,3 s (contato dall'ingresso). Verde dentro, rosso fuori con un beep breve; uscire <b>non</b> ferma la presa. Dopo 10 s senza fascia il conteggio parte comunque.</p>
+ <div class="row">
+  <figure>
+   <figcaption>A · In attesa del carico</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">✕</span><span class="lbl">Round 1/4</span><span class="tag ok">● Rec</span></div>
+    <svg class="disc" viewBox="0 0 214 214" role="img" aria-label="Waiting for 20 kg">
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#2c2f36" stroke-width="8"/>
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#ffc107" stroke-width="10" stroke-dasharray="190 439" transform="rotate(-90 107 107)" stroke-linecap="round"/>
+     <circle cx="107" cy="107" r="78" fill="#1a1c21" stroke="#e91e63" stroke-width="3"/>
+     <text x="107" y="80" text-anchor="middle" fill="#c9cdd3" font-size="13" font-weight="600">Pull to 20 kg</text>
+     <text x="107" y="124" text-anchor="middle" fill="#fff" font-size="40" font-weight="700" font-family="Space Grotesk">12.8</text>
+     <text x="107" y="146" text-anchor="middle" fill="#9aa0aa" font-size="12">kg · auto-start in 0:07</text>
+    </svg>
+    <div class="card"><div class="two"><span class="lbl">Band</span><b>19.0 – 21.0 kg</b></div><p class="lbl" style="margin:4px 0 0">Timer 0:07 starts in the band.</p></div>
+    <div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>B · Dentro la fascia: verde, conta</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">✕</span><span class="lbl">Round 1/4</span><span class="tag ok">● Rec</span></div>
+    <svg class="disc" viewBox="0 0 214 214" role="img" aria-label="In band, 5 seconds left">
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#2c2f36" stroke-width="8"/>
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#22c55e" stroke-width="10" stroke-dasharray="450 179" transform="rotate(-90 107 107)" stroke-linecap="round"/>
+     <circle cx="107" cy="107" r="78" fill="#15803d"/>
+     <text x="107" y="82" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Hang · Left · in band</text>
+     <text x="107" y="128" text-anchor="middle" fill="#fff" font-size="48" font-weight="700" font-family="Space Grotesk">0:05</text>
+     <text x="107" y="150" text-anchor="middle" fill="#dcfce7" font-size="13" font-weight="600">20.3 kg</text>
+    </svg>
+    <div class="card">
+     <svg class="tr" viewBox="0 0 260 74" role="img" aria-label="Force with target band"><use href="#bandIn"/></svg>
+     <div class="ax"><span>−5 s</span><span>now</span></div>
+    </div>
+    <div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>C · Fuori fascia: rosso + beep, continua</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">✕</span><span class="lbl">Round 1/4</span><span class="tag ok">● Rec</span></div>
+    <svg class="disc" viewBox="0 0 214 214" role="img" aria-label="Out of band, 3 seconds left">
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#2c2f36" stroke-width="8"/>
+     <circle cx="107" cy="107" r="100" fill="none" stroke="#ef4444" stroke-width="10" stroke-dasharray="540 89" transform="rotate(-90 107 107)" stroke-linecap="round"/>
+     <circle cx="107" cy="107" r="78" fill="#b91c1c"/>
+     <text x="107" y="82" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Too low · pull more</text>
+     <text x="107" y="128" text-anchor="middle" fill="#fff" font-size="48" font-weight="700" font-family="Space Grotesk">0:03</text>
+     <text x="107" y="150" text-anchor="middle" fill="#fee2e2" font-size="13" font-weight="600">17.6 kg</text>
+    </svg>
+    <div class="card">
+     <svg class="tr" viewBox="0 0 260 74" role="img" aria-label="Force leaving the band"><use href="#bandOut"/></svg>
+     <div class="ax"><span>−5 s</span><span>now</span></div>
+    </div>
+    <div class="ctl"><span>⏮</span><span class="play">❚❚</span><span>⏭</span></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<!-- ========== 4 ========== -->
+<section>
+ <h2>4 · Finished e diario</h2>
+ <p>Ogni presa (round · ripetizione · lato) ha la sua curva. <b>Intervals</b>: picco, tempo al picco (dall'inizio della trazione, non dal segnale), forza media. <b>Hold at load</b>: secondi dentro la fascia e forza media. Le prese incomplete sono segnate.</p>
+ <div class="row">
+  <figure>
+   <figcaption>Finished · elenco delle prese</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">Discard</span><span class="tt">Finished</span><span class="lbl"></span></div>
+    <div class="card two"><div><span class="lbl">Time</span><div class="mid">12:52</div></div><div><span class="lbl">Rounds</span><div class="mid">4/4</div></div><div class="r"><span class="lbl">Best peak</span><div class="mid">23.1 kg</div></div></div>
+    <div class="card">
+     <b>Force · Hang 20 mm</b>
+     <div style="margin-top:6px">
+      <div class="hold"><span class="n">R1 · Left</span><span class="v">6.2 s in band</span><span class="tag ok">✓</span></div>
+      <div class="hold"><span class="n">R1 · Right</span><span class="v">7.0 s in band</span><span class="tag ok">✓</span></div>
+      <div class="hold"><span class="n">R2 · Left</span><span class="v">5.1 s in band</span><span class="tag warn">late</span></div>
+      <div class="hold"><span class="n">R2 · Right</span><span class="v">7.0 s in band</span><span class="tag ok">✓</span></div>
+      <div class="hold"><span class="n">R3 · Right</span><span class="v">—</span><span class="tag bad">incomplete</span></div>
+     </div>
+    </div>
+    <p class="note">“late”: the band was not reached within 10 s; the 7 s started anyway.</p>
+    <div style="position:absolute;bottom:18px;left:14px;right:14px;display:flex;justify-content:space-between"><span class="btn ghost">Export CSV</span><span class="btn">Save to journal</span></div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>Dettaglio presa · modalità Intervals</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">‹</span><span class="tt">R2 · Left</span><span class="lbl">‹ ›</span></div>
+    <div class="card">
+     <span class="lbl">Hang 20 mm · Intervals</span>
+     <svg class="tr tall" viewBox="0 0 260 74" preserveAspectRatio="none" role="img" aria-label="Saved force curve with peak"><use href="#pull"/></svg>
+     <div class="ax"><span>0 s</span><span>8 s</span></div>
+    </div>
+    <div class="card two"><div><span class="lbl">Peak</span><div class="big">21.3 <small>kg</small></div></div><div class="r"><span class="lbl">Time to peak</span><div class="big">580 <small>ms</small></div></div></div>
+    <div class="card two"><div><span class="lbl">Average</span><div class="mid">15.9 kg</div></div><div class="r"><span class="lbl">Held</span><div class="mid">6.8 s</div></div></div>
+    <p class="lbl">Time to peak is measured from the start of the pull (above 2 kg), not from the beep. Uncalibrated.</p>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>Dettaglio presa · modalità Hold at load</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">‹</span><span class="tt">R1 · Left</span><span class="lbl">‹ ›</span></div>
+    <div class="card">
+     <span class="lbl">Hang 20 mm · Hold at load 20 kg ± 5 %</span>
+     <svg class="tr tall" viewBox="0 0 260 74" preserveAspectRatio="none" role="img" aria-label="Saved force curve with band"><use href="#band"/></svg>
+     <div class="ax"><span>0 s</span><span>9.1 s</span></div>
+    </div>
+    <div class="card two"><div><span class="lbl">In band</span><div class="big">6.2 <small>/ 7 s</small></div></div><div class="r"><span class="lbl">Reached in</span><div class="big">1.3 <small>s</small></div></div></div>
+    <div class="card two"><div><span class="lbl">Average</span><div class="mid">19.8 kg</div></div><div class="r"><span class="lbl">Out of band</span><div class="mid">0.8 s · low</div></div></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<!-- ========== 5 ========== -->
+<section>
+ <h2>5 · Force: prova rapida, senza workout</h2>
+ <p>Dal menu ⚙ o dalla card del sensore: connetti, tara, registra ed esporta. Serve per provare il sensore e la calibrazione.</p>
+ <div class="row">
+  <figure>
+   <figcaption>Force · registrazione libera</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">‹</span><span class="tt">Force</span><span class="tag ok">Connected</span></div>
+    <div class="card"><div class="two"><div><span class="lbl">Now</span><div class="big">8.3 <small>kg</small></div></div><div class="r"><span class="lbl">Max</span><div class="big">23.1 <small>kg</small></div></div></div>
+     <svg class="tr tall" viewBox="0 0 260 74" preserveAspectRatio="none" role="img" aria-label="Live force"><use href="#pull"/></svg>
+     <div class="ax"><span>−15 s</span><span>now</span></div>
+    </div>
+    <div class="card two"><span class="lbl">Rate</span><span class="chip on">1000 Hz</span></div>
+    <div style="position:absolute;bottom:18px;left:14px;right:14px;display:flex;justify-content:space-between"><span class="btn ghost">Tare</span><span class="btn">● Record</span><span class="btn ghost">Export</span></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<div class="q"><b>Da confermare:</b> attesa massima 10 s (per serie); beep breve all'uscita dalla fascia (o anche vibrazione?); soglia di inizio trazione 2 kg; <b>Max pull</b> come test separato in una fase successiva.</div>
+</main>
+</body>
+</html>

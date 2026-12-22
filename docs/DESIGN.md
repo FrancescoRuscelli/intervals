@@ -224,6 +224,28 @@ Every gesture is a shortcut: the button that exists today stays, TalkBack gets t
   and E3 (a dashed + square at the end of each line).
 - **F Drag the weight / reps** sideways (a ruler, one step per tick), hold ± to repeat: to try.
 
+## Force sensor: Open-Crimp (agreed 2026-12-22, mockup `docs/mockups/intervals-open-crimp.html`)
+
+An optional finger-force sensor (Open-Crimp: ESP32-C3 + ADS1220 with the stock Crimpdeq v4.1 firmware, Tindeq Progressor BLE protocol,
+up to 1000 samples/s). Without a sensor Intervals works as today. No separate Android app: the sensor code is the `:opencrimp` module;
+use without Intervals will be a separate PWA later. The sensor accepts **one connection at a time**.
+- **Before the workout**: an optional *Force sensor* card in the setup (Connect, Tare; "uncalibrated" until calibrated with known weights).
+- **Per series, a Force mode** in the series editor: **Off**, **Intervals** (default: the timer starts at the beep as today, the force is only recorded),
+  **Hold at load** (target kg, band **± 5 %**, **max wait 10 s**, all editable). *Max pull* (a separate peak test) comes later.
+- **Recording**: only work series, with ~1 s before and after; one curve per hold (round · rep · side), never in `LoggedValue` (it has no rep).
+  Curve in a private file, metrics in Room.
+- **Intervals mode, player**: under the disc: force now, peak of this hold, last 5 s. If the sensor drops, the timer goes on and the hold is marked incomplete.
+- **Hold at load, player**: the disc waits ("Pull to 20 kg"); the count of the series' seconds starts when the force stays in the band for 0.3 s,
+  dated from when it entered; then **all x seconds** are counted (the workout gets longer by the wait). Not reached in 10 s: the count starts anyway, the hold is "late".
+  In the band: green disc; out for more than 0.3 s: red disc, **beep + vibration**; leaving never ends the hold. Time in and out of the band is saved.
+- **Pull start: 2 kg** (editable), end when below for 0.2 s (as Frez and the Crimpdeq app). **Time to peak is from the pull start**, not from the beep.
+- **Finished / Journal**: per hold its curve; Intervals mode: peak, time to peak, average, held; Hold at load: seconds in band, reached in, average, out of band. Export CSV (`time_s,force_kg`, like the Crimpdeq app).
+- **Force screen**: quick test without a workout: connect, tare, rate, live, record, export.
+- Later, in order: RFD, peak in Progress / records, left/right asymmetry, target band in Intervals mode (% of the last Max pull), average and impulse for repeaters,
+  Max pull test and %BW, critical force test, hold started by the pull. Plan: `open-crimp/tasks/brainstorming-opencrimp-mvp-features.md`.
+- Status: [x] mockup agreed · [x] `:opencrimp` decoding, clock unwrap, pull stats, band tracker, quality, CSV + tests ·
+  [ ] BLE link + Force screen (needs the Pixel and the sensor on USB) · [ ] curves in Room/files · [ ] series editor + player · [ ] Finished / Journal.
+
 ## Energy efficiency (agreed goal: very efficient)
 
 - Pure black in dark mode; screen kept on only during a workout.
@@ -237,6 +259,7 @@ Every gesture is a shortcut: the button that exists today stays, TalkBack gets t
 
 - Kotlin 2.4, Jetpack Compose (BOM 2026.09.00), Material 3, AGP 9.5 (built-in Kotlin), Gradle 9.9 wrapper.
 - `core/`: plain Kotlin/JVM (model, timeline, importer), unit-tested.
+- `opencrimp/`: Android library for the force sensor (Crimpdeq decoding, pull and band maths, later BLE); tests run on the PC with two real recordings.
 - `app/`: Android, minSdk 26, compile/target 37.
 - Planned: Room (database), foreground service (timer), TextToSpeech, SoundPool, Storage Access Framework (import / backup JSON).
 
