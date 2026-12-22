@@ -60,6 +60,13 @@ svg.tr.tall { height: 130px; }
 .note { border-left: 2px solid var(--rest); padding-left: 9px; color: #ffdd79; font-size: 12px; margin-top: 8px; }
 .q { margin-top: 14px; padding: 12px 14px; border: 1px solid #3b2f63; border-radius: 14px; background: #15121f; max-width: 75ch; }
 .q b { color: var(--ink); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 12.5px; }
+.kv b { font: 700 14px "Space Grotesk", Inter, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+.kv h4 { grid-column: 1 / -1; margin: 7px 0 0; font-size: 11.5px; color: var(--at); border-top: 1px solid var(--pl); padding-top: 7px; }
+.kv h4:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #16181c; border-radius: 22px 22px 0 0; padding: 10px 14px 14px; border-top: 1px solid var(--pl); }
+.grab { width: 40px; height: 4px; border-radius: 2px; background: #3a3d45; margin: 0 auto 8px; }
+.good { color: #86efac; }
 </style>
 </head>
 <body>
@@ -321,7 +328,82 @@ svg.tr.tall { height: 130px; }
  </div>
 </section>
 
-<div class="q"><b>Da confermare:</b> attesa massima 10 s (per serie); beep breve all'uscita dalla fascia (o anche vibrazione?); soglia di inizio trazione 2 kg; <b>Max pull</b> come test separato in una fase successiva.</div>
+<!-- ========== 6 ========== -->
+<section>
+ <h2>6 · Pannello metriche e Link &amp; data</h2>
+ <p>Le stesse metriche della web app. Nel <b>dettaglio presa</b> un pannello <b>All metrics</b> che sale dal basso (tap o trascina); nella schermata <b>Force</b> un pannello <b>Link &amp; data</b>; nel <b>Finished</b> una riga di qualità della registrazione. Stesse definizioni: inizio trazione 2 kg, RFD in kg/s (non calibrato), picco RFD sulla pendenza più ripida di 50 ms.</p>
+ <div class="row">
+  <figure>
+   <figcaption>A · Dettaglio presa · pannello All metrics aperto</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">‹</span><span class="tt">R2 · Left</span><span class="lbl">‹ ›</span></div>
+    <div class="card">
+     <span class="lbl">Hang 20 mm · Intervals</span>
+     <svg class="tr" viewBox="0 0 260 74" preserveAspectRatio="none" role="img" aria-label="Saved force curve with peak"><use href="#pull"/></svg>
+    </div>
+    <div class="sheet">
+     <div class="grab"></div>
+     <div class="two" style="margin-bottom:6px"><b>All metrics</b><span class="lbl">uncalibrated</span></div>
+     <div class="kv">
+      <h4>Force</h4>
+      <span>Peak</span><b>21.3 kg</b>
+      <span>Average</span><b>15.9 kg</b>
+      <span>Impulse</span><b>108 kg·s</b>
+      <span>Held</span><b>6.8 s</b>
+      <h4>Explosive</h4>
+      <span>Time to peak</span><b>580 ms</b>
+      <span>RFD 20–80 %</span><b>41.2 kg/s</b>
+      <span>Peak RFD (50 ms)</span><b>63.0 kg/s</b>
+      <span>RFD 0–100 / 0–200 ms</span><b>52 / 47 kg/s</b>
+      <span>Force @100 / @200 ms</span><b>7.2 / 11.4 kg</b>
+      <h4>Recording</h4>
+      <span>Samples · rate</span><b>6 790 · 981/s</b>
+      <span>Gaps · lost (est.)</span><b class="good">0 · 0</b>
+     </div>
+    </div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>B · Force · pannello Link &amp; data (scorre: sotto c’è “At rest”)</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">‹</span><span class="tt">Force</span><span class="tag ok">Connected</span></div>
+    <div class="card two"><div><span class="lbl">Now</span><div class="big">0.01 <small>kg</small></div></div><div class="r"><span class="lbl">Max</span><div class="big">7.35 <small>kg</small></div></div></div>
+    <div class="card">
+     <div class="kv">
+      <h4>Connection</h4>
+      <span>Connected for · disconnects</span><b>12:03 · <span class="good">0</span></b>
+      <span>Rate set · recording</span><b>1000 Hz · 0:33</b>
+      <h4>Packets</h4>
+      <span>Received · per second</span><b>1 084 · 32.7</b>
+      <span>Samples per packet</span><b>30</b>
+      <span>Lost (est.) · malformed</span><b class="good">0 · 0</b>
+      <span>Notify interval</span><b>31 ms · max 64</b>
+      <h4>Samples</h4>
+      <span>Received</span><b>32 490</b>
+      <span>Rate</span><b>980.4/s · 98 %</b>
+      <span>Lost (est.) · gaps</span><b class="good">0 · 0</b>
+      <span>Interval · p99 · longest</span><b>1.02 · 1.30 · 1.42 ms</b>
+      <h4>At rest</h4>
+      <span>Zero · noise (SD)</span><b>+0.008 · 0.029 kg</b>
+      <span>Peak to peak · drift</span><b>0.19 · +0.006 kg</b>
+     </div>
+    </div>
+   </div>
+  </figure>
+  <figure>
+   <figcaption>C · Finished · qualità della registrazione</figcaption>
+   <div class="ph">
+    <div class="top"><span class="lbl">Discard</span><span class="tt">Finished</span><span class="lbl"></span></div>
+    <div class="card two"><div><span class="lbl">Time</span><div class="mid">12:52</div></div><div><span class="lbl">Rounds</span><div class="mid">4/4</div></div><div class="r"><span class="lbl">Best peak</span><div class="mid">23.1 kg</div></div></div>
+    <div class="card two"><div><span class="lbl">Best time to peak</span><div class="mid">580 ms</div></div><div class="r"><span class="lbl">Best RFD 20–80 %</span><div class="mid">41.2 kg/s</div></div></div>
+    <div class="card"><div class="two"><b>Sensor</b><span class="tag ok">981/s · 0 lost</span></div><p class="lbl" style="margin:4px 0 0">8 holds recorded · 1 incomplete (disconnect in R3). Tap for Link &amp; data.</p></div>
+    <p class="lbl">Tap a hold in the list for its curve and All metrics.</p>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<div class="q"><b>Deciso:</b> attesa massima 10 s, beep + vibrazione fuori fascia, inizio trazione 2 kg (tutti modificabili); <b>Max pull</b> come test separato più avanti. <b>Da approvare:</b> sezione 6.</div>
 </main>
 </body>
 </html>
