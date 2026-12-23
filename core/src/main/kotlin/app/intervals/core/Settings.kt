@@ -34,6 +34,8 @@ data class AppSettings(
     val swipeDisc: Boolean = false,
     /** A phone sound (content:// uri) at the end of each segment, like Hybrid Interval Timer; null = the app's own tone. */
     val endSound: String? = null,
+    /** Force sensor: remove the short upward radio spikes (on by default); the raw samples are always saved and exported. */
+    val forceFilter: Boolean = true,
 ) {
     init {
         require(volume in 0f..1f) { "volume must be in 0..1" }

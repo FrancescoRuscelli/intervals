@@ -244,7 +244,7 @@ use without Intervals will be a separate PWA later. The sensor accepts **one con
 - Later, in order: RFD, peak in Progress / records, left/right asymmetry, target band in Intervals mode (% of the last Max pull), average and impulse for repeaters,
   Max pull test and %BW, critical force test, hold started by the pull. Plan: `open-crimp/tasks/brainstorming-opencrimp-mvp-features.md`.
 - Status: [x] mockup agreed · [x] `:opencrimp` decoding, clock unwrap, pull stats, band tracker, quality, CSV + tests ·
-  [ ] BLE link + Force screen (needs the Pixel and the sensor on USB) · [ ] curves in Room/files · [ ] series editor + player · [ ] Finished / Journal.
+  [x] BLE link (`ForceLink`) + first Force screen (⚙ → Force sensor; tested on the Pixel 8a) · [x] radio spike filter (`Despike.kt`, same as web/despike.js, on by default, export raw) · [ ] curves in Room/files · [ ] series editor + player · [ ] Finished / Journal.
 
 ## Energy efficiency (agreed goal: very efficient)
 

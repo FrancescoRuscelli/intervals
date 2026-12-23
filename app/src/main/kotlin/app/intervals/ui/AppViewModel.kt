@@ -62,6 +62,8 @@ sealed interface Overlay {
     data object Finished : Overlay
     data object GymImport : Overlay
     data object Settings : Overlay
+    /** Force sensor: quick test without a workout (mockup intervals-open-crimp.html, section 5). */
+    data object Force : Overlay
     /** + New: the presets (Fingers…) or an empty workout. */
     data object NewWorkout : Overlay
     /** Before a workout that logs values (edge, load…): set them, then start (3B). */
@@ -137,6 +139,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openSettings() { overlays += Overlay.Settings }
+    fun openForce() { overlays += Overlay.Force }
 
     fun openWorkoutProgress(workoutId: Long) { overlays += Overlay.WorkoutProgress(workoutId) }
     val overlays = mutableStateListOf<Overlay>()

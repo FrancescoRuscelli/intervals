@@ -129,6 +129,12 @@ fun SettingsScreen(vm: AppViewModel) {
             SwitchRow("Lock the controls", "Avoid taps by mistake; hold to unlock", s.lockControls) { v -> set { it.copy(lockControls = v) } }
         }
 
+        Group("Force sensor") {
+            ActionRow("Force", "Open-Crimp: connect, tare, record and export") { vm.openForce() }
+            HorizontalDivider(color = p.line)
+            SwitchRow("Radio spike filter", "Removes upward spikes under 6 ms and over 0.2 kg", s.forceFilter) { v -> set { it.copy(forceFilter = v) } }
+        }
+
         Group("Back up and restore") {
             ActionRow("Back up to a file", "Save all Intervals data as a .json file") {
                 saveBackup.launch("intervals-backup-${LocalDate.now()}.json")

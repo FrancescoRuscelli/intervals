@@ -123,6 +123,7 @@ fun App(vm: AppViewModel) {
                     }
                     app.intervals.ui.settings.SettingsScreen(vm)
                 }
+                Overlay.Force -> app.intervals.ui.force.ForceScreen(settings.forceFilter) { vm.back() }
                 is Overlay.GymPick -> app.intervals.ui.gym.GymPickScreen(vm, top.day)
                 is Overlay.EditExercise -> app.intervals.ui.gym.EditExerciseScreen(vm, top.exerciseId)
                 is Overlay.EditGroup -> app.intervals.ui.gym.EditGroupScreen(vm, top.groupId, top.isTag, top.items)
