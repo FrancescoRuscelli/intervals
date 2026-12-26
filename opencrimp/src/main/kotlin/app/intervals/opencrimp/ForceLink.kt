@@ -39,6 +39,8 @@ class ForceLink(context: Context, private val listener: Listener) {
     interface Listener {
         fun onState(state: State, name: String?)
         fun onPacket(packet: ByteArray)
+        /** Signal of the open connection in dBm, about 4 times a second. */
+        fun onRssi(dbm: Int) {}
     }
     enum class State { IDLE, SCANNING, CONNECTING, CONNECTED, NOT_FOUND, LOST }
 
@@ -104,7 +106,8 @@ class ForceLink(context: Context, private val listener: Listener) {
             if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
             else { d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(d) }
         }
-        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) { set(State.CONNECTED); send(Cmd.GET_RATE) }
+        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) { set(State.CONNECTED); send(Cmd.GET_RATE); main.post { pollRssi(g) } }
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) { if (gatt === g && status == BluetoothGatt.GATT_SUCCESS) listener.onRssi(rssi) }
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             synchronized(queue) { writing = false }
             next()
@@ -114,6 +117,13 @@ class ForceLink(context: Context, private val listener: Listener) {
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
             if (Build.VERSION.SDK_INT < 33) listener.onPacket(c.value)
         }
+    }
+
+    /** Asks for the signal 4 times a second until this connection ends. */
+    private fun pollRssi(g: BluetoothGatt) {
+        if (gatt !== g) return
+        g.readRemoteRssi()
+        main.postDelayed({ pollRssi(g) }, 250)
     }
 
     /** A command to the sensor; one write at a time, in order. */

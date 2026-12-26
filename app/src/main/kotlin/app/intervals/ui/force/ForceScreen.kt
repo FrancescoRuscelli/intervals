@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -54,7 +56,9 @@ import app.intervals.opencrimp.ForceLink
 import app.intervals.opencrimp.ForceLink.State
 import app.intervals.opencrimp.ForceSample
 import app.intervals.opencrimp.ForceStream
+import app.intervals.opencrimp.LinkWatch
 import app.intervals.opencrimp.RATES
+import app.intervals.opencrimp.connectionLog
 import app.intervals.opencrimp.decodeCrimpdeqRate
 import app.intervals.opencrimp.forceCsv
 import app.intervals.ui.AppIcons
@@ -73,6 +77,10 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
     var name by mutableStateOf<String?>(null); private set
     var rate by mutableIntStateOf(1000); private set
     var measuring by mutableStateOf(false); private set
+    /** Signal of the last hour, kept after a lost link for the log: (phone ms, dBm). Main thread only. */
+    val signal = ArrayDeque<Pair<Double, Int>>()
+    /** Received, lost and late data of this recording; under [lock]. */
+    var watch = LinkWatch(); private set
     val lock = Any()
     val raw = ArrayList<ForceSample>()
     val shown = ArrayList<ForceSample>()
@@ -81,7 +89,15 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
     private var despiker: Despiker? = null
 
     override fun onState(state: State, name: String?) {
-        main.post { this.state = state; this.name = name; if (state != State.CONNECTED) synchronized(lock) { measuring = false } }
+        main.post { this.state = state; this.name = name; if (state != State.CONNECTED) synchronized(lock) { measuring = false; watch.stop(nowMs()) } }
+    }
+
+    override fun onRssi(dbm: Int) {
+        main.post {
+            if (state != State.CONNECTED) return@post
+            signal.addLast(nowMs() to dbm)
+            if (signal.size > 4 * 3600) signal.removeFirst()
+        }
     }
 
     override fun onPacket(packet: ByteArray) {
@@ -89,6 +105,7 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
         synchronized(lock) {
             if (!measuring) return
             val s = stream.add(packet)
+            watch.add(s, nowMs(), rate)
             raw += s
             val out = despiker?.push(s)?.map { ForceSample(it.us, it.kg) } ?: s
             shown += out
@@ -99,10 +116,10 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
     fun record() {
         if (measuring) {
             link.send(Cmd.STOP)
-            synchronized(lock) { measuring = false; despiker?.flush()?.let { f -> shown += f.map { ForceSample(it.us, it.kg) } } }
+            synchronized(lock) { measuring = false; watch.stop(nowMs()); despiker?.flush()?.let { f -> shown += f.map { ForceSample(it.us, it.kg) } } }
         } else {
             synchronized(lock) {
-                raw.clear(); shown.clear(); maxKg = Float.NaN; stream = ForceStream()
+                raw.clear(); shown.clear(); maxKg = Float.NaN; stream = ForceStream(); watch = LinkWatch()
                 despiker = if (filter) Despiker(rate) else null
                 measuring = true
             }
@@ -135,6 +152,23 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
             val text = synchronized(session.lock) { forceCsv(session.raw) } // always the raw samples
             runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.encodeToByteArray()) } }
         }
+    }
+
+    val saveLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            val signal = session.signal.toList()
+            val text = synchronized(session.lock) { connectionLog(session.watch, signal) }
+            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.encodeToByteArray()) } }
+        }
+    }
+
+    val link = rememberConnectionView(session)
+    var details by remember { mutableStateOf(false) }
+    if (details) {
+        BackHandler { details = false }
+        val stamp = { LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss")) }
+        ConnectionScreen(session, link, onBack = { details = false }, onExport = { saveCsv.launch("open-crimp-${stamp()}.csv") }, onLog = { saveLog.launch("open-crimp-link-${stamp()}.csv") })
+        return
     }
 
     // what the frame shows, read under the lock
@@ -177,6 +211,8 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
             }
         }
 
+        if (session.state == State.CONNECTED || link.value.received > 0) ConnectionCard(link.value, Modifier.fillMaxWidth().padding(top = 10.dp)) { details = true }
+
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(p.surface).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("Rate", color = p.muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -209,6 +245,8 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
     }
 }
 
+internal fun nowMs() = SystemClock.elapsedRealtimeNanos() / 1e6
+
 private data class Quad(val now: Float?, val max: Float, val sps: Double, val trace: List<ForceSample>)
 
 @Composable
@@ -221,7 +259,7 @@ private fun Big(label: String, kg: Float?, modifier: Modifier, end: Boolean = fa
 }
 
 @Composable
-private fun Chip(text: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun Chip(text: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
     Text(text, color = if (!enabled) p.faint else if (on) p.onAccent else p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on && enabled) p.accent else p.surface)
