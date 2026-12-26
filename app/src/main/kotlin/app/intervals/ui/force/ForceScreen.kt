@@ -51,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.intervals.opencrimp.Cmd
-import app.intervals.opencrimp.Despiker
 import app.intervals.opencrimp.ForceLink
 import app.intervals.opencrimp.ForceLink.State
 import app.intervals.opencrimp.ForceSample
@@ -67,10 +66,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * The sensor for the Force screen: link, stream, radio filter. Samples come on the Bluetooth thread; the screen reads
- * them under [lock] once per frame. [raw] is what the sensor sent (exported), [shown] what the filter left (drawn).
+ * The sensor for the Force screen: link and stream. Samples come on the Bluetooth thread; the screen reads
+ * them under [lock] once per frame, exactly as the sensor sent them.
  */
-class ForceSession(context: android.content.Context, private val filter: Boolean) : ForceLink.Listener {
+class ForceSession(context: android.content.Context) : ForceLink.Listener {
     private val main = Handler(Looper.getMainLooper())
     val link = ForceLink(context, this)
     var state by mutableStateOf(State.IDLE); private set
@@ -82,11 +81,9 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
     /** Received, lost and late data of this recording; under [lock]. */
     var watch = LinkWatch(); private set
     val lock = Any()
-    val raw = ArrayList<ForceSample>()
-    val shown = ArrayList<ForceSample>()
+    val samples = ArrayList<ForceSample>()
     var maxKg = Float.NaN; private set
     private var stream = ForceStream()
-    private var despiker: Despiker? = null
 
     override fun onState(state: State, name: String?) {
         main.post { this.state = state; this.name = name; if (state != State.CONNECTED) synchronized(lock) { measuring = false; watch.stop(nowMs()) } }
@@ -106,21 +103,18 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
             if (!measuring) return
             val s = stream.add(packet)
             watch.add(s, nowMs(), rate)
-            raw += s
-            val out = despiker?.push(s)?.map { ForceSample(it.us, it.kg) } ?: s
-            shown += out
-            for (x in out) if (maxKg.isNaN() || x.kg > maxKg) maxKg = x.kg
+            samples += s
+            for (x in s) if (maxKg.isNaN() || x.kg > maxKg) maxKg = x.kg
         }
     }
 
     fun record() {
         if (measuring) {
             link.send(Cmd.STOP)
-            synchronized(lock) { measuring = false; watch.stop(nowMs()); despiker?.flush()?.let { f -> shown += f.map { ForceSample(it.us, it.kg) } } }
+            synchronized(lock) { measuring = false; watch.stop(nowMs()); }
         } else {
             synchronized(lock) {
-                raw.clear(); shown.clear(); maxKg = Float.NaN; stream = ForceStream(); watch = LinkWatch()
-                despiker = if (filter) Despiker(rate) else null
+                samples.clear(); maxKg = Float.NaN; stream = ForceStream(); watch = LinkWatch()
                 measuring = true
             }
             link.send(Cmd.START)
@@ -131,10 +125,10 @@ class ForceSession(context: android.content.Context, private val filter: Boolean
 }
 
 @Composable
-fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
+fun ForceScreen(onBack: () -> Unit) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
-    val session = remember { ForceSession(ctx, filter) }
+    val session = remember { ForceSession(ctx) }
     DisposableEffect(Unit) { onDispose { session.link.close() } }
     val view = LocalView.current
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
@@ -149,7 +143,7 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
     val askPerms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.all { it }) connect() }
     val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) {
-            val text = synchronized(session.lock) { forceCsv(session.raw) } // always the raw samples
+            val text = synchronized(session.lock) { forceCsv(session.samples) }
             runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.encodeToByteArray()) } }
         }
     }
@@ -174,12 +168,11 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
     // what the frame shows, read under the lock
     frame
     val (now, max, sps, trace) = synchronized(session.lock) {
-        val s = session.shown
+        val s = session.samples
         val last = s.lastOrNull()
         val from = (last?.us ?: 0) - 15_000_000
         val i = s.binarySearch { it.us.compareTo(from) }.let { if (it < 0) -it - 1 else it }
-        val r = session.raw
-        val sps = if (r.size > 2) (r.size - 1) * 1e6 / (r.last().us - r.first().us) else Double.NaN
+        val sps = if (s.size > 2) (s.size - 1) * 1e6 / (s.last().us - s.first().us) else Double.NaN
         Quad(last?.kg, session.maxKg, sps, s.subList(i, s.size).toList())
     }
 
@@ -225,8 +218,6 @@ fun ForceScreen(filter: Boolean, onBack: () -> Unit) {
                 }
             }
         }
-        Text(if (filter) "Radio spike filter on · the export is always raw" else "Radio spike filter off", color = p.faint, fontSize = 12.sp,
-            modifier = Modifier.padding(top = 8.dp, start = 4.dp))
 
         Spacer(Modifier.weight(1f))
         val connected = session.state == State.CONNECTED
