@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,12 +58,15 @@ import app.intervals.opencrimp.ForceSample
 import app.intervals.opencrimp.ForceStream
 import app.intervals.opencrimp.LinkWatch
 import app.intervals.opencrimp.RATES
-import app.intervals.opencrimp.connectionLog
 import app.intervals.opencrimp.decodeCrimpdeqRate
-import app.intervals.opencrimp.forceCsv
+import app.intervals.opencrimp.fullCsv
 import app.intervals.ui.AppIcons
 import app.intervals.ui.LocalPalette
 import java.time.LocalDateTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 
 /**
@@ -141,27 +145,25 @@ fun ForceScreen(onBack: () -> Unit) {
     val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (session.link.bluetoothOn) session.link.connect() }
     fun connect() = if (!session.link.bluetoothOn) enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) else session.link.connect()
     val askPerms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.all { it }) connect() }
+    // one file with everything; off the main thread (ten minutes at 1000 Hz are 600 000 rows), and it goes on if the screen closes
     val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
-            val text = synchronized(session.lock) { forceCsv(session.samples) }
-            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.encodeToByteArray()) } }
-        }
-    }
-
-    val saveLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
+        if (uri != null && !session.measuring) {
+            val app = ctx.applicationContext
             val signal = session.signal.toList()
-            val text = synchronized(session.lock) { connectionLog(session.watch, signal) }
-            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.encodeToByteArray()) } }
+            val (samples, watch) = synchronized(session.lock) { session.samples.toList() to session.watch }
+            CoroutineScope(Dispatchers.IO).launch {
+                val ok = runCatching { app.contentResolver.openOutputStream(uri)!!.bufferedWriter().use { fullCsv(samples, watch, signal, it) } }.isSuccess
+                withContext(Dispatchers.Main) { Toast.makeText(app, if (ok) "Recording saved" else "Could not save the recording", Toast.LENGTH_SHORT).show() }
+            }
         }
     }
+    fun export() = saveCsv.launch("open-crimp-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss"))}-phone-${session.rate}hz.csv")
 
     val link = rememberConnectionView(session)
     var details by remember { mutableStateOf(false) }
     if (details) {
         BackHandler { details = false }
-        val stamp = { LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss")) }
-        ConnectionScreen(session, link, onBack = { details = false }, onExport = { saveCsv.launch("open-crimp-${stamp()}.csv") }, onLog = { saveLog.launch("open-crimp-link-${stamp()}.csv") })
+        ConnectionScreen(session, link, onBack = { details = false }, onExport = ::export)
         return
     }
 
@@ -228,10 +230,8 @@ fun ForceScreen(onBack: () -> Unit) {
             } else {
                 Chip("Tare", on = false) { session.link.send(Cmd.TARE) }
                 Chip(if (session.measuring) "■ Stop" else "● Record", on = true) { session.record() }
-                Chip("Export", on = false, enabled = !session.measuring && trace.isNotEmpty()) {
-                    saveCsv.launch("open-crimp-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss"))}.csv")
-                }
             }
+            if (connected || trace.isNotEmpty()) Chip("Export", on = false, enabled = !session.measuring && trace.isNotEmpty()) { export() }
         }
     }
 }

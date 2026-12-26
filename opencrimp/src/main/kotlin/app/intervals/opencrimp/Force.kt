@@ -117,10 +117,3 @@ fun bandStats(samples: List<ForceSample>, targetKg: Float, holdSec: Double, band
     val start = t.startUs ?: return null
     return BandStats(start, t.inBandUs / 1e6, t.outBandUs / 1e6)
 }
-
-/** Same columns as the Crimpdeq app export: time_s,force_kg. */
-fun forceCsv(samples: List<ForceSample>): String = buildString {
-    append("time_s,force_kg\n")
-    val t0 = samples.firstOrNull()?.us ?: 0
-    for (s in samples) append("%.6f,%.3f\n".format(java.util.Locale.ROOT, (s.us - t0) / 1e6, s.kg))
-}

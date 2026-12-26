@@ -124,7 +124,7 @@ internal fun ConnectionCard(v: ConnectionView, modifier: Modifier, onClick: () -
 
 /** Debug: is the connection good, and why (mockup intervals-force-connection.html). Same charts as the open-crimp web page. */
 @Composable
-internal fun ConnectionScreen(session: ForceSession, view: androidx.compose.runtime.State<ConnectionView>, onBack: () -> Unit, onExport: () -> Unit, onLog: () -> Unit) {
+internal fun ConnectionScreen(session: ForceSession, view: androidx.compose.runtime.State<ConnectionView>, onBack: () -> Unit, onExport: () -> Unit) {
     val p = LocalPalette.current
     val v = view.value
     var span by remember { mutableIntStateOf(60) }
@@ -162,8 +162,7 @@ internal fun ConnectionScreen(session: ForceSession, view: androidx.compose.runt
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             val saved = !session.measuring && v.received > 0
             Chip(if (session.measuring) "■ Stop" else "● Record", on = true, enabled = connected) { session.record() }
-            Chip("Export CSV", on = false, enabled = saved, onClick = onExport)
-            Chip("Export log", on = false, enabled = saved, onClick = onLog)
+            Chip("Export", on = false, enabled = saved, onClick = onExport)
         }
     }
 }

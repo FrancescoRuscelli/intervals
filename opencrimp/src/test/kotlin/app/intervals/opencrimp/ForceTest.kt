@@ -100,9 +100,4 @@ class ForceTest {
         assertNull(decodeCrimpdeqSamples(frame.copyOf(9)))
         assertNull(decodeCrimpdeqSamples(byteArrayOf(0x01, 0x08, 0, 0, 0xC0.toByte(), 0x7F, 0, 0, 0, 0)))
     }
-
-    @Test
-    fun csvKeepsTheCrimpdeqColumns() {
-        assertEquals("time_s,force_kg\n0.000000,0.010\n0.001020,2.500\n", forceCsv(listOf(ForceSample(5000, 0.01f), ForceSample(6020, 2.5f))))
-    }
 }

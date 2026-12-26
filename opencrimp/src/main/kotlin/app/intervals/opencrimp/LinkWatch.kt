@@ -14,11 +14,14 @@ class LinkWatch {
     data class Hole(val a: Double, val b: Double, val n: Int)
     /** [share] of the time covered by data, samples lost, worst delay in ms. */
     data class Window(val share: Double, val lost: Int, val lateMs: Double)
+    class Packet(val firstUs: Long, val delayMs: Double, val lostBefore: Int)
     enum class State { IDLE, OK, LATE, LOST }
 
     val holes = ArrayList<Hole>()
     /** (arrival ms, delay ms), the worst of each 200 ms. */
     val late = ArrayList<Pair<Double, Double>>()
+    /** Every packet, for the export. */
+    val packetLog = ArrayList<Packet>()
     var received = 0L; private set
     var packets = 0L; private set
     var lost = 0L; private set
@@ -35,10 +38,11 @@ class LinkWatch {
         if (s.isEmpty()) return
         val step = if (s.size > 1) (s.last().us - s[0].us).toDouble() / (s.size - 1) else 1e6 / rate
         val first = lastUs < 0
+        var gone = 0
         if (first) firstUs = s[0].us
         else {
             val n = ((s[0].us - lastUs) / step).roundToInt() - 1 // the sensor drops whole packets: holes are between packets
-            if (n > 0) { holes += Hole(lastUs + step, s[0].us.toDouble(), n); lost += n }
+            if (n > 0) { gone = n; holes += Hole(lastUs + step, s[0].us.toDouble(), n); lost += n }
         }
         received += s.size
         packets++
@@ -47,6 +51,7 @@ class LinkWatch {
         base = if (first) off else min(off, base + (nowMs - arrival) * 1e-4) // follows a clock 100 ppm apart
         arrival = nowMs
         val d = off - base
+        packetLog += Packet(s[0].us, d, gone)
         val l = late.lastOrNull()
         if (l != null && nowMs - l.first < 200) late[late.lastIndex] = l.first to max(l.second, d) else late += nowMs to d
     }
@@ -104,18 +109,35 @@ fun smoothSignal(points: List<Pair<Double, Int>>, halfWidth: Double): List<Pair<
     }
 }
 
-/** One row per second of the recording: median signal, worst delay, samples lost (when they were measured). [signal]: (phone ms, dBm). */
-fun connectionLog(w: LinkWatch, signal: List<Pair<Double, Int>>): String {
-    val out = StringBuilder("time_s,dbm,delay_ms,lost_samples\n")
-    if (w.lastUs < 0) return out.toString()
-    val t0 = w.at(w.firstUs.toDouble())
-    val sec = { ms: Double -> kotlin.math.floor((ms - t0) / 1000).toInt() }
-    val dbm = signal.groupBy({ sec(it.first) }, { it.second })
-    val late = w.late.groupBy({ sec(it.first) }, { it.second })
-    val lost = w.holes.groupBy({ sec(w.at(it.a)) }, { it.n })
-    for (s in 0..sec(w.at(w.lastUs.toDouble()))) {
-        out.append(s).append(',').append(dbm[s]?.sorted()?.let { it[it.size / 2] } ?: "").append(',')
-            .append(late[s]?.max()?.roundToInt() ?: "").append(',').append(lost[s]?.sum() ?: 0).append('\n')
+/**
+ * Everything about a recording in one CSV, same columns as open-crimp web/connection.js. The first two are the usual
+ * time_s,force_kg; signal_dbm is the last reading (at most 2 s old) when the sample was measured, delay_ms that of its packet,
+ * lost_before the samples missing just before it. [signal]: (phone ms, dBm). No String.format: ten minutes are 600 000 rows.
+ */
+fun fullCsv(samples: List<ForceSample>, w: LinkWatch, signal: List<Pair<Double, Int>>, out: Appendable) {
+    out.append("time_s,force_kg,signal_dbm,delay_ms,lost_before\n")
+    val t0 = samples.firstOrNull()?.us ?: return
+    var p = -1
+    var q = -1
+    for (s in samples) {
+        while (p + 1 < w.packetLog.size && w.packetLog[p + 1].firstUs <= s.us) p++
+        val ms = w.at(s.us.toDouble())
+        while (q + 1 < signal.size && signal[q + 1].first <= ms) q++
+        val k = w.packetLog.getOrNull(p)
+        fixed(out, s.us - t0, 6)
+        out.append(',')
+        fixed(out, Math.round(s.kg * 1000.0), 3)
+        out.append(',')
+        if (q >= 0 && ms - signal[q].first <= 2000) out.append(signal[q].second.toString())
+        out.append(',')
+        if (k != null) out.append(k.delayMs.roundToInt().toString())
+        out.append(',').append(if (k != null && k.firstUs == s.us) k.lostBefore.toString() else "0").append('\n')
     }
-    return out.toString()
+}
+
+/** [v] / 10^[digits] with all its decimals. */
+private fun fixed(out: Appendable, v: Long, digits: Int) {
+    if (v < 0) out.append('-')
+    val s = kotlin.math.abs(v).toString().padStart(digits + 1, '0')
+    out.append(s, 0, s.length - digits).append('.').append(s, s.length - digits, s.length)
 }
